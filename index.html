@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Itinix — Smart Travel Planner Malang Raya</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Sora:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ========== ROOT VARS ========== */
+:root {
+  --primary: #1B4FFF;
+  --primary-light: #EEF2FF;
+  --primary-dark: #1338D4;
+  --secondary: #00C9A7;
+  --accent: #FF6B35;
+  --accent-light: #FFF0EB;
+  --gold: #F5A623;
+  --bg: #F5F7FF;
+  --card: #FFFFFF;
+  --text: #0A0E27;
+  --text-muted: #5A6480;
+  --text-light: #9BA3BF;
+  --border: #E4E8F5;
+  --border-light: #F0F3FA;
+  --success: #00C9A7;
+  --danger: #FF4757;
+  --warning: #F5A623;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --shadow: 0 4px 30px rgba(27,79,255,0.08);
+  --shadow-sm: 0 2px 12px rgba(10,14,39,0.06);
+  --shadow-lg: 0 12px 50px rgba(27,79,255,0.14);
+}
+* { margin:0; padding:0; box-sizing:border-box }
+html { scroll-behavior: smooth }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden }
+h1,h2,h3,h4,h5 { font-family:'Sora',sans-serif }
+::-webkit-scrollbar { width:5px; height:5px }
+::-webkit-scrollbar-track { background:transparent }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:99px }
+
+/* ========== PAGES ========== */
+.page { display:none; min-height:100vh; animation:fadeUp .35s ease }
+.page.active { display:block }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* ========== MODALS ========== */
+.modal { display:none; position:fixed; inset:0; background:rgba(10,14,39,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(6px) }
+.modal.open { display:flex }
+.modal-box { background:var(--card); border-radius:var(--radius-lg); padding:36px; width:100%; max-width:460px; box-shadow:var(--shadow-lg); animation:slideUp .3s cubic-bezier(.22,.68,0,1.2) }
+@keyframes slideUp { from{opacity:0;transform:translateY(24px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+.modal-close { position:absolute; top:16px; right:16px; background:var(--bg); border:none; border-radius:50%; width:32px; height:32px; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; color:var(--text-muted) }
+
+/* ========== BUTTONS ========== */
+.btn { display:inline-flex; align-items:center; gap:8px; padding:11px 22px; border-radius:var(--radius-sm); font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:600; border:none; cursor:pointer; transition:all .2s; text-decoration:none; white-space:nowrap }
+.btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 16px rgba(27,79,255,0.3) }
+.btn-primary:hover { background:var(--primary-dark); transform:translateY(-2px); box-shadow:0 6px 24px rgba(27,79,255,0.4) }
+.btn-secondary { background:var(--secondary); color:#fff }
+.btn-secondary:hover { background:#00B594; transform:translateY(-2px) }
+.btn-outline { background:transparent; color:var(--primary); border:2px solid var(--primary) }
+.btn-outline:hover { background:var(--primary-light) }
+.btn-ghost { background:transparent; color:var(--text-muted); border:1.5px solid var(--border) }
+.btn-ghost:hover { background:var(--border-light); color:var(--text) }
+.btn-accent { background:var(--accent); color:#fff }
+.btn-accent:hover { background:#E55B2A; transform:translateY(-2px) }
+.btn-danger { background:var(--danger); color:#fff }
+.btn-sm { padding:7px 14px; font-size:13px }
+.btn-lg { padding:15px 32px; font-size:15px; border-radius:var(--radius) }
+.btn-block { width:100%; justify-content:center }
+
+/* ========== FORMS ========== */
+input,select,textarea { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); border:2px solid var(--border); border-radius:var(--radius-sm); padding:11px 16px; outline:none; transition:all .2s; width:100% }
+input:focus,select:focus,textarea:focus { border-color:var(--primary); background:#fff; box-shadow:0 0 0 4px rgba(27,79,255,.08) }
+label { font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:7px; display:block }
+.form-group { margin-bottom:18px }
+.input-icon { position:relative }
+.input-icon .icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:16px; pointer-events:none }
+.input-icon input { padding-left:40px }
+.input-hint { font-size:12px; color:var(--text-light); margin-top:5px }
+
+/* ========== CARDS ========== */
+.card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border) }
+.card-shadow { box-shadow:var(--shadow) }
+.card-hover { transition:all .25s; cursor:pointer }
+.card-hover:hover { transform:translateY(-4px); box-shadow:var(--shadow-lg); border-color:var(--primary) }
+
+/* ========== NAVBAR ========== */
+.navbar { background:rgba(255,255,255,0.92); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:200; box-shadow:0 1px 0 rgba(27,79,255,.06) }
+.navbar-brand { display:flex; align-items:center; gap:10px; text-decoration:none; cursor:pointer }
+.logo-icon { width:38px; height:38px; background:linear-gradient(135deg,var(--primary),var(--secondary)); border-radius:11px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:19px; box-shadow:0 4px 12px rgba(27,79,255,.3) }
+.logo-text { font-family:'Sora',sans-serif; font-size:21px; font-weight:700; color:var(--text); letter-spacing:-0.5px }
+.logo-text span { color:var(--primary) }
+.navbar-actions { display:flex; align-items:center; gap:12px }
+.nav-weather { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:var(--text-muted); background:var(--bg); padding:6px 12px; border-radius:99px; border:1px solid var(--border) }
+.avatar-wrap { position:relative; cursor:pointer }
+.avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--secondary)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:700; transition:all .2s; object-fit:cover; border:2px solid transparent }
+.avatar:hover { border-color:var(--primary); transform:scale(1.06) }
+.avatar-dropdown { position:absolute; top:calc(100% + 8px); right:0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-lg); min-width:180px; padding:8px; display:none; z-index:300 }
+.avatar-wrap:hover .avatar-dropdown { display:block }
+.avatar-dropdown a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); font-size:14px; color:var(--text); text-decoration:none; cursor:pointer; transition:background .15s }
+.avatar-dropdown a:hover { background:var(--bg) }
+
+/* ========== BADGE ========== */
+.badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:99px; font-size:11px; font-weight:600 }
+.badge-primary { background:var(--primary-light); color:var(--primary) }
+.badge-success { background:#D0FBF0; color:#007A63 }
+.badge-warning { background:#FFF4DC; color:#9A6800 }
+.badge-danger { background:#FFE5E8; color:#C0002A }
+.badge-gray { background:var(--border-light); color:var(--text-muted) }
+
+/* ========== TAGS ========== */
+.tag { display:inline-flex; align-items:center; gap:5px; padding:5px 14px; border-radius:99px; font-size:13px; font-weight:500; border:2px solid; cursor:pointer; transition:all .2s }
+.tag.selected { background:var(--primary); color:#fff; border-color:var(--primary) }
+.tag:not(.selected) { background:transparent; color:var(--text-muted); border-color:var(--border) }
+.tag:not(.selected):hover { border-color:var(--primary); color:var(--primary); background:var(--primary-light) }
+
+/* ========== STARS ========== */
+.stars { color:var(--gold); font-size:13px; letter-spacing:1px }
+
+/* ========== DESTINATION CARD ========== */
+.dest-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; cursor:pointer; transition:all .25s }
+.dest-card:hover { transform:translateY(-5px); box-shadow:var(--shadow-lg); border-color:rgba(27,79,255,.3) }
+.dest-card-img { width:100%; height:170px; object-fit:cover; background:linear-gradient(135deg,#EEF2FF,#E0F2FE); display:flex; align-items:center; justify-content:center; font-size:38px; color:var(--text-light); position:relative; overflow:hidden }
+.dest-card-img img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0 }
+.dest-card-body { padding:15px }
+.dest-card-name { font-family:'Sora',sans-serif; font-size:14px; font-weight:600; margin-bottom:5px; color:var(--text); line-height:1.35 }
+.dest-card-meta { display:flex; align-items:center; justify-content:space-between; margin-top:9px }
+
+/* ========== STEP WIZARD ========== */
+.step-header { background:var(--card); border-bottom:1px solid var(--border); padding:22px 28px }
+.step-progress { display:flex; align-items:center }
+.step-item { display:flex; align-items:center; flex:1 }
+.step-circle { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; transition:all .3s }
+.step-circle.done { background:var(--success); color:#fff }
+.step-circle.active { background:var(--primary); color:#fff; box-shadow:0 0 0 5px rgba(27,79,255,.15) }
+.step-circle.pending { background:var(--border-light); color:var(--text-light); border:2px solid var(--border) }
+.step-label { font-size:11px; font-weight:600; color:var(--text-muted); margin-top:5px; white-space:nowrap }
+.step-line { flex:1; height:2px; background:var(--border); transition:background .3s }
+.step-line.done { background:var(--success) }
+
+/* ========== TOAST ========== */
+.toast-container { position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:8px }
+.toast { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:13px 18px; box-shadow:var(--shadow-lg); min-width:270px; display:flex; align-items:center; gap:11px; animation:toastIn .3s ease; font-size:14px }
+.toast.success { border-left:4px solid var(--success) }
+.toast.error { border-left:4px solid var(--danger) }
+.toast.info { border-left:4px solid var(--primary) }
+.toast.warning { border-left:4px solid var(--warning) }
+@keyframes toastIn { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} }
+
+/* ========== MAP ========== */
+#map,#result-map,#homeMap,#detailMap { border-radius:var(--radius); overflow:hidden }
+
+/* ========== WEATHER ========== */
+.weather-card { background:linear-gradient(135deg,#1B4FFF,#00C9A7); color:#fff; border-radius:var(--radius); padding:20px; display:flex; align-items:center; gap:16px }
+.weather-icon { font-size:42px }
+
+/* ========== GRID ========== */
+.grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:16px }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+@media(max-width:768px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr } }
+.dest-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:18px }
+
+/* ========== SECTION ========== */
+.section { padding:32px 28px }
+.section-title { font-size:20px; font-weight:700; margin-bottom:4px }
+.section-sub { font-size:14px; color:var(--text-muted); margin-bottom:22px }
+
+/* ========== HERO ========== */
+.hero { background:linear-gradient(135deg,#0A0E27 0%,#1B4FFF 45%,#00C9A7 100%); padding:64px 28px; color:#fff; position:relative; overflow:hidden }
+.hero::before { content:''; position:absolute; inset:0; background:url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Ccircle cx='40' cy='40' r='30' stroke='rgba(255,255,255,0.04)' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='18' stroke='rgba(255,255,255,0.03)' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E"); pointer-events:none }
+.hero::after { content:''; position:absolute; bottom:-40px; right:-40px; width:320px; height:320px; background:rgba(255,255,255,0.04); border-radius:50%; pointer-events:none }
+.hero-title { font-family:'Sora',sans-serif; font-size:clamp(28px,5vw,52px); font-weight:700; line-height:1.12; margin-bottom:14px }
+.hero-title span { color:#00C9A7 }
+.hero-sub { font-size:16px; opacity:.85; margin-bottom:32px; max-width:560px }
+.hero-search { background:rgba(255,255,255,0.12); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.25); border-radius:var(--radius); padding:6px 6px 6px 18px; display:flex; align-items:center; gap:12px; max-width:540px }
+.hero-search input { background:transparent; border:none; color:#fff; font-size:15px; flex:1; outline:none; box-shadow:none }
+.hero-search input::placeholder { color:rgba(255,255,255,.6) }
+.hero-search input:focus { background:transparent; box-shadow:none; border:none }
+
+/* ========== PROFILE ========== */
+.profile-hero { background:linear-gradient(135deg,var(--primary),var(--secondary)); padding:44px 28px; color:#fff; text-align:center }
+.profile-avatar-lg { width:88px; height:88px; border-radius:50%; border:3px solid rgba(255,255,255,.4); margin:0 auto 14px; object-fit:cover; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:700; color:#fff; cursor:pointer; transition:transform .2s; background-size:cover }
+.profile-avatar-lg:hover { transform:scale(1.05) }
+
+/* ========== COST TABLE ========== */
+.cost-table { width:100%; border-collapse:collapse }
+.cost-table th,.cost-table td { padding:11px 16px; text-align:left; border-bottom:1px solid var(--border-light); font-size:14px }
+.cost-table th { font-weight:700; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.6px; background:var(--bg) }
+.cost-table tr:last-child td { border-bottom:none; font-weight:700; color:var(--primary) }
+
+/* ========== ITINERARY ========== */
+.itinerary-day { margin-bottom:24px }
+.day-header { display:flex; align-items:center; gap:12px; margin-bottom:12px; padding:12px 18px; background:var(--primary-light); border-radius:var(--radius-sm); border-left:4px solid var(--primary) }
+.day-number { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; color:var(--primary) }
+.dest-item { display:flex; align-items:center; gap:12px; padding:13px 15px; border:1.5px solid var(--border); border-radius:var(--radius-sm); margin-bottom:9px; background:var(--card); transition:all .2s; cursor:pointer }
+.dest-item:hover { border-color:var(--primary); background:var(--primary-light); transform:translateX(3px) }
+.dest-num { width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0 }
+.dest-type-badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px }
+.outdoor-badge { background:#D0FBF0; color:#007A63 }
+.indoor-badge { background:#EEF2FF; color:var(--primary) }
+
+/* ========== ACCORDION ========== */
+.accordion-item { border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; margin-bottom:9px }
+.accordion-header { padding:15px 18px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-weight:600; background:var(--card); transition:background .2s }
+.accordion-header:hover { background:var(--bg) }
+.accordion-body { display:none; padding:15px 18px; border-top:1px solid var(--border-light); background:var(--bg) }
+.accordion-item.open .accordion-body { display:block }
+.accordion-arrow { transition:transform .25s; display:inline-block; color:var(--text-muted) }
+.accordion-item.open .accordion-arrow { transform:rotate(180deg) }
+
+/* ========== SKELETON ========== */
+.skeleton { background:linear-gradient(90deg,var(--border-light) 25%,var(--border) 50%,var(--border-light) 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:var(--radius-sm) }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ========== BOTTOM NAV ========== */
+.bottom-nav { display:none; position:fixed; bottom:0; left:0; right:0; background:rgba(255,255,255,0.96); backdrop-filter:blur(12px); border-top:1px solid var(--border); padding:8px 0; z-index:200; box-shadow:0 -4px 24px rgba(27,79,255,.08) }
+.bottom-nav-items { display:flex; justify-content:space-around }
+.bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 16px; cursor:pointer; color:var(--text-light); font-size:10px; font-weight:600; transition:color .2s }
+.bottom-nav-item.active { color:var(--primary) }
+.bottom-nav-item svg { width:22px; height:22px }
+@media(max-width:640px) { .bottom-nav { display:block } .navbar { padding:0 16px } .section { padding:20px 16px } }
+
+/* ========== LOCATION BANNER ========== */
+.location-banner { background:var(--accent-light); border:1px solid rgba(255,107,53,.25); border-radius:var(--radius-sm); padding:13px 18px; display:flex; align-items:center; gap:12px; font-size:14px; color:#8B3A1A; margin-bottom:16px }
+
+/* ========== WISHLIST BTN ========== */
+.wish-btn { position:absolute; top:10px; right:10px; background:rgba(255,255,255,.92); border:none; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .2s; font-size:17px; box-shadow:0 2px 8px rgba(0,0,0,.12) }
+.wish-btn:hover { background:#fff; transform:scale(1.15) }
+.wish-btn.active { color:var(--danger) }
+
+/* ========== TABS ========== */
+.tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:22px }
+.tab { padding:11px 22px; font-size:14px; font-weight:600; color:var(--text-muted); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; transition:all .2s }
+.tab.active { color:var(--primary); border-bottom-color:var(--primary) }
+
+/* ========== FAB ========== */
+.fab { position:fixed; bottom:88px; right:22px; width:50px; height:50px; background:var(--primary); color:#fff; border:none; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-lg); z-index:150; transition:all .2s }
+.fab:hover { transform:scale(1.12); background:var(--primary-dark) }
+
+/* ========== CHECK CARD ========== */
+.check-card { border:2px solid var(--border); border-radius:var(--radius-sm); padding:14px; cursor:pointer; transition:all .2s; text-align:center; background:var(--card) }
+.check-card.selected { border-color:var(--primary); background:var(--primary-light) }
+.check-card:hover:not(.selected) { border-color:rgba(27,79,255,.4); background:var(--primary-light) }
+.check-icon { font-size:26px; margin-bottom:7px }
+.check-label { font-size:13px; font-weight:600 }
+
+/* ========== ACCOMMODATION ========== */
+.accom-card { padding:14px; border:2px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; transition:all .2s; background:var(--card) }
+.accom-card.selected { border-color:var(--primary); background:var(--primary-light) }
+.accom-card:hover:not(.selected) { border-color:rgba(27,79,255,.4) }
+
+/* ========== MARKER ========== */
+.leaflet-popup-content { font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; line-height:1.7 }
+.custom-marker { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.3); cursor:pointer; transition:transform .2s }
+.custom-marker:hover { transform:scale(1.2) }
+.pulse-marker { position:relative }
+.pulse-marker::after { content:''; position:absolute; inset:-4px; border-radius:50%; border:3px solid rgba(27,79,255,.4); animation:pulse 1.8s ease-out infinite }
+@keyframes pulse { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.8);opacity:0} }
+
+/* ========== DETAIL ========== */
+.detail-hero { width:100%; height:280px; object-fit:cover; background:linear-gradient(135deg,#C7D7FF,#B3F0E8); display:flex; align-items:center; justify-content:center; font-size:56px; position:relative; overflow:hidden }
+.detail-hero img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0 }
+.back-btn { display:flex; align-items:center; gap:7px; color:var(--text-muted); font-size:14px; cursor:pointer; transition:color .2s; font-weight:500; background:none; border:none }
+.back-btn:hover { color:var(--primary) }
+
+/* ========== RANGE ========== */
+input[type=range] { accent-color:var(--primary); height:5px; padding:0; background:transparent; border:none }
+input[type=range]:focus { box-shadow:none }
+
+/* ========== STAT BOX ========== */
+.stat-box { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px }
+.stat-num { font-family:'Sora',sans-serif; font-size:30px; font-weight:700; color:var(--text); line-height:1 }
+.stat-label { font-size:13px; color:var(--text-muted); margin-top:5px }
+
+/* ========== AUTH ========== */
+.auth-tabs { display:flex; gap:0; background:var(--bg); border-radius:var(--radius-sm); padding:4px; margin-bottom:24px }
+.auth-tab { flex:1; padding:9px; text-align:center; font-size:14px; font-weight:600; color:var(--text-muted); cursor:pointer; border-radius:var(--radius-sm); transition:all .2s }
+.auth-tab.active { background:var(--card); color:var(--primary); box-shadow:var(--shadow-sm) }
+
+/* ========== DIVIDER ========== */
+.divider { height:1px; background:var(--border); margin:22px 0 }
+
+/* ========== ROUTE LINE ========== */
+.route-line { stroke:var(--primary); stroke-width:2.5; stroke-dasharray:7,5; animation:dashMove 1.5s linear infinite }
+@keyframes dashMove { to{ stroke-dashoffset:-24 } }
+
+/* ========== WEATHER BADGE ========== */
+.weather-recommend { background:linear-gradient(135deg,#f0f7ff,#e8f8f5); border:1px solid rgba(27,79,255,.1); border-radius:var(--radius-sm); padding:14px 16px; font-size:13px; color:var(--text); margin-bottom:12px }
+
+/* ========== BUDGET INPUT SPECIAL ========== */
+.budget-display { font-family:'Sora',sans-serif; font-size:32px; font-weight:700; color:var(--primary); text-align:center; margin:8px 0 }
+
+/* ========== HOME MAP SECTION ========== */
+#homeMap { height:280px }
+.map-container-home { border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow) }
+
+/* ========== DURATION INPUT ========== */
+.duration-input-wrap { display:flex; align-items:center; gap:0; border:2px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; background:var(--card) }
+.duration-btn { width:46px; height:46px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; cursor:pointer; background:var(--bg); border:none; color:var(--primary); transition:background .15s }
+.duration-btn:hover { background:var(--primary-light) }
+.duration-val { flex:1; border:none; text-align:center; font-size:22px; font-weight:700; color:var(--text); background:transparent; padding:0; width:60px }
+.duration-val:focus { box-shadow:none; border:none; background:transparent }
+
+/* ========== EMPTY STATE ========== */
+.empty-state { text-align:center; padding:48px 24px; color:var(--text-muted) }
+.empty-state .empty-icon { font-size:48px; margin-bottom:14px }
+.empty-state p { font-size:14px }
+
+/* ========== NOTIFY DOT ========== */
+.notify-dot { width:8px; height:8px; background:var(--danger); border-radius:50%; position:absolute; top:0; right:0 }
+
+/* ========== LANDING PAGE ========== */
+.landing-wrap { display:flex; min-height:100vh; }
+.landing-left { flex:1; background:linear-gradient(160deg,#0A0E27 0%,#1338D4 50%,#00907A 100%); padding:48px 44px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; min-height:100vh; }
+.landing-left::before { content:''; position:absolute; inset:0; background:url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='60' cy='60' r='50' stroke='rgba(255,255,255,0.04)' fill='none' stroke-width='1'/%3E%3Ccircle cx='60' cy='60' r='28' stroke='rgba(255,255,255,0.03)' fill='none' stroke-width='1'/%3E%3C/svg%3E"); pointer-events:none; }
+.landing-brand { display:flex; align-items:center; gap:12px; position:relative; z-index:1; }
+.landing-hero-text { position:relative; z-index:1; margin-top:48px; }
+.landing-badge { display:inline-flex; align-items:center; gap:8px; background:rgba(0,201,167,.18); color:#00C9A7; border:1px solid rgba(0,201,167,.3); border-radius:99px; padding:7px 16px; font-size:13px; font-weight:600; margin-bottom:20px; }
+.landing-title { font-family:'Sora',sans-serif; font-size:clamp(30px,3.5vw,52px); font-weight:700; color:#fff; line-height:1.15; margin-bottom:18px; }
+.landing-title span { color:#00C9A7; }
+.landing-desc { font-size:16px; color:rgba(255,255,255,.75); line-height:1.7; max-width:420px; margin-bottom:28px; }
+.landing-features { display:flex; flex-direction:column; gap:11px; }
+.landing-feat { display:flex; align-items:center; gap:12px; font-size:14px; color:rgba(255,255,255,.85); font-weight:500; }
+.landing-feat span:first-child { width:32px; height:32px; background:rgba(255,255,255,.1); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.landing-dest-preview { display:flex; gap:12px; position:relative; z-index:1; padding-bottom:4px; }
+.ldp-card { flex:1; border-radius:14px; overflow:hidden; background:var(--card); box-shadow:0 8px 30px rgba(0,0,0,.25); animation:ldpFadeUp .6s ease both; animation-delay:var(--delay,0s); }
+@keyframes ldpFadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.ldp-img { height:90px; background:linear-gradient(135deg,#1B4FFF,#00C9A7); background-size:cover; background-position:center; }
+.ldp-info { padding:8px 10px; }
+.ldp-name { font-size:11px; font-weight:700; color:#0A0E27; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ldp-meta { font-size:10px; color:#5A6480; margin-top:2px; }
+.landing-right { width:440px; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:40px 36px; min-height:100vh; }
+.landing-auth-card { width:100%; max-width:380px; background:var(--card); border-radius:var(--radius-lg); padding:36px; box-shadow:var(--shadow-lg); border:1px solid var(--border); }
+.landing-auth-header { text-align:center; margin-bottom:24px; }
+.landing-auth-header h2 { font-family:'Sora',sans-serif; font-size:22px; font-weight:700; color:var(--text); margin-bottom:6px; }
+.landing-auth-header p { font-size:13px; color:var(--text-muted); }
+.landing-divider { display:flex; align-items:center; gap:12px; margin:18px 0; color:var(--text-light); font-size:12px; }
+.landing-divider::before,.landing-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+@media(max-width:900px) {
+  .landing-wrap { flex-direction:column; }
+  .landing-left { min-height:auto; padding:36px 24px 32px; }
+  .landing-right { width:100%; min-height:auto; padding:28px 20px 48px; }
+  .landing-dest-preview { display:none; }
+}
+/* ========== RESULT PAGE ========== */
+/* ========== RESULT PAGE ========== */
+#resultTabItinerary .day-badge { background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0 }
+.time-slot { font-size:12px; color:var(--text-muted); font-weight:500; white-space:nowrap; min-width:50px }
+.result-summary { background:linear-gradient(135deg,var(--primary),#1338D4); color:#fff; border-radius:var(--radius); padding:20px 24px; margin-bottom:20px }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== AUTH MODAL ==================== -->
+<div class="modal" id="authModal">
+  <div class="modal-box" style="position:relative">
+    <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+    <div style="text-align:center;margin-bottom:22px">
+      <div style="width:52px;height:52px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:24px">🗺️</div>
+      <h2 style="font-size:22px;font-weight:700;margin-bottom:4px">Selamat Datang di Itinix</h2>
+      <p style="font-size:13px;color:var(--text-muted)">Rencanakan wisata Malang Raya impianmu</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Masuk</div>
+      <div class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Daftar</div>
+    </div>
+    <!-- Login -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label>Email</label>
+        <div class="input-icon">
+          <span class="icon">📧</span>
+          <input type="email" id="loginEmail" placeholder="nama@email.com" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-icon">
+          <span class="icon">🔒</span>
+          <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" onclick="doLogin()" style="margin-top:4px">Masuk ke Akun</button>
+    </div>
+    <!-- Register -->
+    <div id="registerForm" style="display:none">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Nama Depan</label>
+          <input type="text" id="regFirst" placeholder="Budi">
+        </div>
+        <div class="form-group">
+          <label>Nama Belakang</label>
+          <input type="text" id="regLast" placeholder="Santoso">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <div class="input-icon">
+          <span class="icon">📧</span>
+          <input type="email" id="regEmail" placeholder="nama@email.com">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password <span style="font-size:11px;color:var(--text-light)">(min. 6 karakter)</span></label>
+        <div class="input-icon">
+          <span class="icon">🔒</span>
+          <input type="password" id="regPassword" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Kota Asal</label>
+        <input type="text" id="regCity" placeholder="Malang">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" onclick="doRegister()">Buat Akun Gratis</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LOCATION MODAL ==================== -->
+<div class="modal" id="locationModal">
+  <div class="modal-box" style="text-align:center">
+    <div style="font-size:52px;margin-bottom:16px">📍</div>
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:8px">Aktifkan Lokasi</h2>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:24px;line-height:1.7">Itinix butuh lokasimu untuk menampilkan peta real-time, cuaca terkini, dan rekomendasi destinasi terdekat.</p>
+    <button class="btn btn-primary btn-block btn-lg" onclick="requestLocation()" style="margin-bottom:12px">📍 Izinkan Akses Lokasi</button>
+    <button class="btn btn-ghost btn-block" onclick="skipLocation()">Lewati, gunakan Malang pusat</button>
+  </div>
+</div>
+
+<!-- ==================== NAVBAR ==================== -->
+<nav class="navbar" id="mainNav" style="display:none">
+  <div class="navbar-brand" onclick="showPage('home')">
+    <div class="logo-icon">🗺️</div>
+    <div class="logo-text">Itini<span>x</span></div>
+  </div>
+  <div style="display:none;gap:8px;align-items:center" id="desktopNav">
+    <a href="#" onclick="showPage('home')" style="font-size:14px;font-weight:500;color:var(--text-muted);text-decoration:none;padding:6px 14px;border-radius:8px;transition:all .2s" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">Beranda</a>
+    <a href="#" onclick="showPage('explore')" style="font-size:14px;font-weight:500;color:var(--text-muted);text-decoration:none;padding:6px 14px;border-radius:8px;transition:all .2s" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">Jelajahi</a>
+    <a href="#" onclick="showPage('plan')" style="font-size:14px;font-weight:500;color:var(--text-muted);text-decoration:none;padding:6px 14px;border-radius:8px;transition:all .2s" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">Plan Trip</a>
+  </div>
+  <div class="navbar-actions">
+    <div class="nav-weather" id="navWeather" style="display:none">☀️ --°C</div>
+    <button class="btn btn-primary btn-sm" id="loginBtn" onclick="openModal('authModal')">Masuk / Daftar</button>
+    <div id="userAvatar" style="display:none" class="avatar-wrap">
+      <div class="avatar" id="avatarEl">?</div>
+      <div class="avatar-dropdown">
+        <a onclick="showPage('profile')">👤 Profil Saya</a>
+        <a onclick="showPage('plan')">✨ Buat Itinerary</a>
+        <div style="height:1px;background:var(--border);margin:6px 0"></div>
+        <a onclick="doLogout()" style="color:var(--danger)">🚪 Keluar</a>
+      </div>
+    </div>
+  </div>
+</nav>
+<script>
+// Show desktop nav on wide screens
+if(window.innerWidth>768){document.getElementById('desktopNav').style.display='flex'}
+window.addEventListener('resize',()=>{document.getElementById('desktopNav').style.display=window.innerWidth>768?'flex':'none'});
+</script>
+
+<!-- ==================== LANDING PAGE ==================== -->
+<div class="page active" id="page-landing">
+  <div class="landing-wrap">
+    <!-- LEFT PANEL -->
+    <div class="landing-left">
+      <div class="landing-brand">
+        <div class="logo-icon" style="width:46px;height:46px;font-size:22px">🗺️</div>
+        <div class="logo-text" style="font-size:26px">Itini<span>x</span></div>
+      </div>
+      <div class="landing-hero-text">
+        <div class="landing-badge">🏔️ 65+ Destinasi • Malang Raya</div>
+        <h1 class="landing-title">Rencanakan Wisata<br><span>Malang Raya</span><br>dengan Cerdas</h1>
+        <p class="landing-desc">Itinerary otomatis sesuai budget, durasi, dan cuaca real-time. Dari Batu sampai pantai selatan Malang.</p>
+        <div class="landing-features">
+          <div class="landing-feat"><span>🧠</span><span>Itinerary AI Otomatis</span></div>
+          <div class="landing-feat"><span>🌤️</span><span>Cek Cuaca Real-time</span></div>
+          <div class="landing-feat"><span>🗺️</span><span>Peta Interaktif</span></div>
+          <div class="landing-feat"><span>💰</span><span>Kalkulasi Budget</span></div>
+        </div>
+      </div>
+      <div class="landing-dest-preview">
+        <div class="ldp-card" style="--delay:0s">
+          <div class="ldp-img" style="background:url('https://drive.google.com/thumbnail?id=1xIC984--66AkTZE9y0g2lMBpXAxY31AT&sz=w300') center/cover no-repeat,linear-gradient(135deg,#1B4FFF,#00C9A7)"></div>
+          <div class="ldp-info"><div class="ldp-name">Bukit Teletubbies</div><div class="ldp-meta">⭐ 4.7</div></div>
+        </div>
+        <div class="ldp-card" style="--delay:.15s">
+          <div class="ldp-img" style="background:url('https://drive.google.com/thumbnail?id=1Ne41DuY0oi3cYzCuA_9VLmQvioFa0CnP&sz=w300') center/cover no-repeat,linear-gradient(135deg,#8B5CF6,#1B4FFF)"></div>
+          <div class="ldp-info"><div class="ldp-name">Museum Angkut</div><div class="ldp-meta">⭐ 4.7</div></div>
+        </div>
+        <div class="ldp-card" style="--delay:.3s">
+          <div class="ldp-img" style="background:url('https://drive.google.com/thumbnail?id=1flYxaBOnix7PpLnQEIP_RWUgYeQ93QIV&sz=w300') center/cover no-repeat,linear-gradient(135deg,#00C9A7,#065F46)"></div>
+          <div class="ldp-info"><div class="ldp-name">Pantai Tiga Warna</div><div class="ldp-meta">⭐ 4.7</div></div>
+        </div>
+      </div>
+    </div>
+    <!-- RIGHT PANEL: AUTH -->
+    <div class="landing-right">
+      <div class="landing-auth-card">
+        <div class="landing-auth-header">
+          <h2>Selamat Datang 👋</h2>
+          <p>Masuk atau buat akun untuk mulai merencanakan trip</p>
+        </div>
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="landingTabLogin" onclick="switchLandingAuth('login')">Masuk</div>
+          <div class="auth-tab" id="landingTabRegister" onclick="switchLandingAuth('register')">Daftar</div>
+        </div>
+        <!-- Login Form -->
+        <div id="landingLoginForm">
+          <div class="form-group">
+            <label>Email</label>
+            <div class="input-icon">
+              <span class="icon">📧</span>
+              <input type="email" id="landLoginEmail" placeholder="nama@email.com" onkeydown="if(event.key==='Enter')doLandingLogin()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <div class="input-icon">
+              <span class="icon">🔒</span>
+              <input type="password" id="landLoginPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLandingLogin()">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" onclick="doLandingLogin()" style="margin-top:4px">Masuk ke Akun</button>
+          <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--text-muted)">Belum punya akun? <a href="#" onclick="switchLandingAuth('register')" style="color:var(--primary);font-weight:600">Daftar gratis →</a></div>
+        </div>
+        <!-- Register Form -->
+        <div id="landingRegisterForm" style="display:none">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nama Depan</label>
+              <input type="text" id="landRegFirst" placeholder="Budi">
+            </div>
+            <div class="form-group">
+              <label>Nama Belakang</label>
+              <input type="text" id="landRegLast" placeholder="Santoso">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <div class="input-icon">
+              <span class="icon">📧</span>
+              <input type="email" id="landRegEmail" placeholder="nama@email.com">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password <span style="font-size:11px;color:var(--text-light)">(min. 6 karakter)</span></label>
+            <div class="input-icon">
+              <span class="icon">🔒</span>
+              <input type="password" id="landRegPwd" placeholder="••••••••">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Kota Asal</label>
+            <input type="text" id="landRegCity" placeholder="Malang">
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" onclick="doLandingRegister()">Buat Akun Gratis 🎉</button>
+          <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--text-muted)">Sudah punya akun? <a href="#" onclick="switchLandingAuth('login')" style="color:var(--primary);font-weight:600">Masuk →</a></div>
+        </div>
+        <div class="landing-divider"><span>atau</span></div>
+        <button class="btn btn-ghost btn-block" onclick="enterAsGuest()">👤 Lanjut sebagai Tamu</button>
+        <p style="font-size:11px;color:var(--text-light);text-align:center;margin-top:12px">Sebagai tamu, wishlist & itinerary tidak tersimpan.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HOME PAGE ==================== -->
+<div class="page" id="page-home">
+  <!-- HERO -->
+  <div class="hero">
+    <div style="position:relative;z-index:1;max-width:640px">
+      <div class="badge badge-success" style="margin-bottom:16px;background:rgba(0,201,167,.2);color:#00C9A7;border:1px solid rgba(0,201,167,.3)">
+        🏔️ 65+ Destinasi Malang Raya
+      </div>
+      <h1 class="hero-title">Jelajahi <span>Malang Raya</span><br>dengan Cerdas</h1>
+      <p class="hero-sub">Rencanakan itinerary otomatis sesuai budget, durasi, dan cuaca real-time. Dari Batu sampai pantai selatan.</p>
+      <div class="hero-search">
+        <span style="font-size:18px">🔍</span>
+        <input type="text" placeholder="Cari destinasi, kawasan, atau kategori..." id="heroSearch" oninput="heroSearchFn()">
+        <button class="btn btn-secondary btn-sm" onclick="showPage('explore')">Jelajahi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEATHER & LOCATION -->
+  <div class="section" style="padding-bottom:0">
+    <div id="homeWeatherWidget"></div>
+    <div class="location-banner" id="homeLocationBanner">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div>Aktifkan lokasi untuk peta real-time dan rekomendasi terdekat. <a href="#" onclick="openModal('locationModal')" style="color:var(--accent);font-weight:600">Aktifkan →</a></div>
+    </div>
+    <!-- HOME MAP -->
+    <div class="map-container-home" id="homeMapContainer" style="display:none;margin-top:16px">
+      <div id="homeMap"></div>
+    </div>
+  </div>
+
+  <!-- QUICK ACTION -->
+  <div class="section" style="padding-top:24px;padding-bottom:0">
+    <button class="btn btn-primary btn-lg btn-block" onclick="showPage('plan')" style="max-width:480px;margin:0 auto;display:flex;font-size:16px">
+      ✨ Buat Itinerary Sekarang
+    </button>
+  </div>
+
+  <!-- CATEGORIES -->
+  <div class="section" style="padding-bottom:0">
+    <div class="section-title">📂 Kategori Wisata</div>
+    <div class="section-sub">Pilih sesuai minatmu</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px" id="catBrowse"></div>
+  </div>
+
+  <!-- POPULAR DESTINATIONS -->
+  <div class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="section-title">⭐ Destinasi Terpopuler</div>
+      <a href="#" onclick="showPage('explore')" style="font-size:13px;color:var(--primary);font-weight:600;text-decoration:none">Lihat semua →</a>
+    </div>
+    <div class="section-sub">Rating tertinggi di Malang Raya</div>
+    <div class="dest-grid" id="popularGrid"></div>
+  </div>
+
+  <div style="height:80px"></div>
+</div>
+
+<!-- ==================== EXPLORE PAGE ==================== -->
+<div class="page" id="page-explore">
+  <div class="navbar" style="position:relative;background:var(--bg)">
+    <button class="back-btn" onclick="showPage('home')">← Kembali</button>
+    <h3 style="font-size:16px;font-weight:700">Jelajahi Destinasi</h3>
+    <div></div>
+  </div>
+  <div class="section" style="padding-top:16px">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px" class="input-icon">
+        <span class="icon">🔍</span>
+        <input type="text" placeholder="Cari destinasi..." id="exploreSearch" oninput="filterExplore()">
+      </div>
+      <select id="exploreCatFilter" onchange="filterExplore()" style="width:auto">
+        <option value="">Semua Kategori</option>
+      </select>
+      <select id="exploreSortFilter" onchange="filterExplore()" style="width:auto">
+        <option value="rating">⭐ Rating Tertinggi</option>
+        <option value="price_asc">💰 Harga Termurah</option>
+        <option value="price_desc">💎 Harga Termahal</option>
+        <option value="name">🔤 Nama A-Z</option>
+      </select>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px" id="exploreCount"></p>
+    <div class="dest-grid" id="exploreGrid"></div>
+  </div>
+  <div style="height:80px"></div>
+</div>
+
+<!-- ==================== DESTINATION DETAIL PAGE ==================== -->
+<div class="page" id="page-detail">
+  <div class="navbar" style="position:relative">
+    <button class="back-btn" onclick="goBackFromDetail()">← Kembali</button>
+    <h3 style="font-size:15px;font-weight:700" id="detailNavTitle">Detail</h3>
+    <button class="btn btn-ghost btn-sm" id="detailWishBtn" onclick="toggleWishFromDetail()">🤍 Wishlist</button>
+  </div>
+  <div id="detailImg" class="detail-hero">🏞️</div>
+  <div style="padding:22px 28px 0">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+      <div>
+        <h1 style="font-size:24px;font-weight:700;margin-bottom:8px" id="detailName"></h1>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-primary" id="detailCat"></span>
+          <span class="stars" id="detailStars"></span>
+          <span style="font-size:13px;color:var(--text-muted)" id="detailRatingNum"></span>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:22px;font-weight:700;color:var(--primary)" id="detailPrice"></div>
+        <div style="font-size:12px;color:var(--text-muted)">per orang</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:14px;flex-wrap:wrap">
+      <span style="font-size:13px;color:var(--text-muted)">🕐 <strong id="detailJam"></strong></span>
+      <span style="font-size:13px;color:var(--text-muted)">📍 <span id="detailCoord"></span></span>
+    </div>
+  </div>
+  <div class="section" style="padding-top:20px">
+    <div class="tabs">
+      <div class="tab active" onclick="switchDetailTab('info',this)">Info</div>
+      <div class="tab" onclick="switchDetailTab('map',this)">Peta</div>
+      <div class="tab" onclick="switchDetailTab('weather',this)">Cuaca</div>
+    </div>
+    <div id="detailTabInfo">
+      <div class="card card-shadow" style="padding:18px;margin-bottom:16px">
+        <h4 style="font-size:14px;font-weight:700;margin-bottom:9px">📝 Tentang Destinasi</h4>
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.75" id="detailDesc"></p>
+      </div>
+      <div class="card card-shadow" style="padding:18px">
+        <h4 style="font-size:14px;font-weight:700;margin-bottom:14px">🎫 Fasilitas & Info</h4>
+        <div class="grid-2" id="detailFacilities"></div>
+      </div>
+    </div>
+    <div id="detailTabMap" style="display:none">
+      <div id="detailMap" style="height:340px;border-radius:var(--radius)"></div>
+    </div>
+    <div id="detailTabWeather" style="display:none">
+      <div id="detailWeatherContent">
+        <div class="skeleton" style="height:90px;margin-bottom:12px"></div>
+      </div>
+    </div>
+  </div>
+  <div style="height:90px"></div>
+  <div style="position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:13px 28px;display:flex;gap:12px;z-index:100">
+    <button class="btn btn-outline" style="flex:1" id="detailAddWishBtn" onclick="toggleWishFromDetail()">🤍 Wishlist</button>
+    <button class="btn btn-primary" style="flex:1" onclick="showPage('plan')">✨ Plan Sekarang</button>
+  </div>
+</div>
+
+<!-- ==================== PLAN PAGE ==================== -->
+<div class="page" id="page-plan">
+  <div class="step-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <button class="back-btn" onclick="showPage('home')" style="margin-bottom:0">← Kembali</button>
+      <h3 style="font-size:16px;font-weight:700">Buat Itinerary</h3>
+      <span style="font-size:12px;color:var(--text-muted);font-weight:600" id="stepLabel">Langkah 1/5</span>
+    </div>
+    <div class="step-progress" id="stepProgress"></div>
+  </div>
+  <div style="max-width:660px;margin:0 auto">
+
+    <!-- STEP 1: Categories -->
+    <div class="step-content section" id="step1">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:6px">Pilih Kategori Wisata</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:22px">Pilih satu atau lebih kategori yang kamu minati</p>
+      <div id="catGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px"></div>
+      <div class="divider"></div>
+      <div class="weather-recommend" id="planWeatherInfo">
+        <span style="font-size:16px">🌤️</span> Memuat cuaca saat ini...
+      </div>
+    </div>
+
+    <!-- STEP 2: Budget & Duration -->
+    <div class="step-content section" id="step2" style="display:none">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:6px">Budget & Durasi</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:22px">Tentukan anggaran dan lama perjalananmu</p>
+      <div class="form-group">
+        <label>💰 Budget Total (Rp) — Minimum Rp 50.000</label>
+        <div class="input-icon">
+          <span class="icon" style="font-size:13px;font-weight:700;color:var(--text-muted)">Rp</span>
+          <input type="number" id="budgetInput" placeholder="contoh: 500000" min="50000" step="10000" style="padding-left:40px" oninput="updateBudgetSlider()">
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">Rp 50rb</span>
+          <input type="range" id="budgetSlider" min="50000" max="5000000" step="50000" value="500000" style="flex:1" oninput="syncBudgetInput()">
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">Rp 5jt</span>
+        </div>
+        <div class="budget-display" id="budgetDisplay">Rp 500.000</div>
+      </div>
+      <div class="divider"></div>
+      <div class="form-group">
+        <label>📅 Lama Perjalanan (Hari) — ketik atau tombol +/-</label>
+        <div class="duration-input-wrap">
+          <button class="duration-btn" onclick="changeDuration(-1)">−</button>
+          <input type="number" class="duration-val" id="durationInput" value="1" min="1" max="30" oninput="syncDuration()">
+          <button class="duration-btn" onclick="changeDuration(1)">+</button>
+        </div>
+        <p class="input-hint">Estimasi 3–4 destinasi per hari berdasarkan efisiensi rute</p>
+      </div>
+      <div class="form-group">
+        <label>📆 Tanggal Mulai (opsional)</label>
+        <input type="date" id="startDate">
+      </div>
+    </div>
+
+    <!-- STEP 3: Priority Destinations -->
+    <div class="step-content section" id="step3" style="display:none">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:6px">Destinasi Prioritas</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:18px">Tandai yang wajib kamu kunjungi (akan diprioritaskan di itinerary)</p>
+      <div class="input-icon" style="margin-bottom:18px">
+        <span class="icon">🔍</span>
+        <input type="text" id="wishSearch" placeholder="Cari destinasi..." style="padding-left:40px" oninput="filterWishlist()">
+      </div>
+      <div id="wishlistGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px"></div>
+      <div style="margin-top:16px;padding:13px 18px;background:var(--primary-light);border-radius:var(--radius-sm);font-size:13px;color:var(--primary);font-weight:600">
+        ✅ <span id="wishCount">0</span> destinasi dipilih sebagai prioritas
+      </div>
+    </div>
+
+    <!-- STEP 4: Confirm -->
+    <div class="step-content section" id="step4" style="display:none">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:6px">Konfirmasi Rencana</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:22px">Cek kembali sebelum generate itinerary</p>
+      <div class="card card-shadow" style="padding:22px;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px">
+          <div><div class="stat-label">Budget Total</div><div class="stat-num" id="confirmBudget" style="color:var(--primary)"></div></div>
+          <div><div class="stat-label">Durasi</div><div class="stat-num" id="confirmDuration" style="color:var(--secondary)"></div></div>
+          <div><div class="stat-label">Destinasi Prioritas</div><div class="stat-num" id="confirmWish" style="color:var(--success)"></div></div>
+        </div>
+      </div>
+      <div class="card" style="padding:16px;margin-bottom:14px">
+        <h4 style="font-size:14px;font-weight:700;margin-bottom:12px">🏷️ Kategori Dipilih</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="confirmCats"></div>
+      </div>
+      <div class="card" style="padding:16px;margin-bottom:14px" id="confirmWishSection">
+        <h4 style="font-size:14px;font-weight:700;margin-bottom:12px">⭐ Destinasi Prioritas</h4>
+        <div id="confirmWishList"></div>
+      </div>
+      <div id="confirmWeatherAlert" style="display:none" class="location-banner">
+        <span style="font-size:20px">⛅</span>
+        <div id="confirmWeatherText"></div>
+      </div>
+    </div>
+
+    <!-- STEP 5: Accommodation -->
+    <div class="step-content section" id="step5" style="display:none">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:6px">Akomodasi</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:18px">Pilih tipe penginapan (opsional, akan dihitung ke estimasi biaya)</p>
+      <div id="accommodationList">
+        <div class="skeleton" style="height:72px;margin-bottom:10px"></div>
+        <div class="skeleton" style="height:72px;margin-bottom:10px"></div>
+        <div class="skeleton" style="height:72px"></div>
+      </div>
+      <div class="form-group" style="margin-top:18px">
+        <label>💰 Budget Akomodasi per Malam (Rp)</label>
+        <input type="number" id="accomBudget" placeholder="contoh: 200000" value="200000">
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="nextStep()">Lewati, tidak butuh akomodasi</button>
+    </div>
+
+    <!-- NAVIGATION -->
+    <div style="padding:0 28px 32px;display:flex;gap:12px;max-width:660px;margin:0 auto">
+      <button class="btn btn-ghost" id="prevBtn" onclick="prevStep()" style="display:none">← Kembali</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextStep()" style="flex:1">Lanjut →</button>
+    </div>
+  </div>
+  <div style="height:20px"></div>
+</div>
+
+<!-- ==================== RESULT PAGE ==================== -->
+<div class="page" id="page-result">
+  <div class="navbar" style="position:relative">
+    <button class="back-btn" onclick="showPage('plan')" style="margin-bottom:0">← Ubah Rencana</button>
+    <h3 style="font-size:16px;font-weight:700">Itinerary Kamu</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="exportPDF()">📄 PDF</button>
+      <button class="btn btn-accent btn-sm" onclick="saveItinerary()">💾 Simpan</button>
+    </div>
+  </div>
+  <div class="section" style="padding-bottom:0">
+    <div id="resultStats" class="grid-4" style="margin-bottom:20px"></div>
+    <div id="weatherAdjustment" style="display:none;margin-bottom:16px" class="location-banner"></div>
+  </div>
+  <!-- MAP -->
+  <div class="section" style="padding-top:0;padding-bottom:0">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:12px">🗺️ Peta Rute Perjalanan</h3>
+    <div id="result-map" style="height:360px;border:1px solid var(--border);border-radius:var(--radius)"></div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px">Klik marker untuk detail destinasi • Garis menunjukkan urutan kunjungan</p>
+  </div>
+  <!-- ITINERARY TABS -->
+  <div class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="font-size:16px;font-weight:700">📋 Detail Itinerary</h3>
+      <div class="tabs" style="margin-bottom:0;border:none;gap:4px">
+        <div class="tab active" onclick="switchResultTab('itinerary',this)" style="padding:7px 14px;font-size:12px">Itinerary</div>
+        <div class="tab" onclick="switchResultTab('cost',this)" style="padding:7px 14px;font-size:12px">Biaya</div>
+        <div class="tab" onclick="switchResultTab('hotel',this)" style="padding:7px 14px;font-size:12px">Hotel</div>
+      </div>
+    </div>
+    <div id="resultTabItinerary"></div>
+    <div id="resultTabCost" style="display:none"></div>
+    <div id="resultTabHotel" style="display:none"></div>
+  </div>
+  <div style="height:80px"></div>
+</div>
+
+<!-- ==================== PROFILE PAGE ==================== -->
+<div class="page" id="page-profile">
+  <div class="profile-hero">
+    <div class="profile-avatar-lg" id="profileAvatarLg" onclick="changeProfilePic()">?</div>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:4px" id="profileName">Pengguna</h2>
+    <p style="opacity:.8;font-size:14px" id="profileEmail">-</p>
+    <div style="display:flex;gap:28px;margin-top:18px;justify-content:center">
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700" id="profileTripCount">0</div><div style="font-size:12px;opacity:.75">Trip</div></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700" id="profileWishCount">0</div><div style="font-size:12px;opacity:.75">Wishlist</div></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700" id="profileDestCount">0</div><div style="font-size:12px;opacity:.75">Destinasi</div></div>
+    </div>
+  </div>
+  <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarChange(event)">
+  <div class="section" style="padding-top:22px">
+    <div class="tabs">
+      <div class="tab active" onclick="switchProfileTab('trips',this)">✈️ Trip</div>
+      <div class="tab" onclick="switchProfileTab('wishlist',this)">❤️ Wishlist</div>
+      <div class="tab" onclick="switchProfileTab('settings',this)">⚙️ Pengaturan</div>
+    </div>
+    <div id="profileTabTrips"><div id="savedTrips"></div></div>
+    <div id="profileTabWishlist" style="display:none">
+      <div class="dest-grid" id="profileWishGrid"></div>
+    </div>
+    <div id="profileTabSettings" style="display:none">
+      <div class="card card-shadow" style="padding:22px">
+        <h4 style="font-size:15px;font-weight:700;margin-bottom:18px">👤 Edit Profil</h4>
+        <div class="form-group"><label>Nama</label><input type="text" id="settingsName" placeholder="Nama lengkap"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="settingsEmail" placeholder="email@contoh.com"></div>
+        <div class="form-group"><label>Kota Asal</label><input type="text" id="settingsCity" placeholder="Malang"></div>
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Perubahan</button>
+        <div class="divider"></div>
+        <button class="btn btn-danger" onclick="doLogout()">🚪 Keluar</button>
+      </div>
+    </div>
+  </div>
+  <div style="height:80px"></div>
+</div>
+
+<!-- ==================== BOTTOM NAV ==================== -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-items">
+    <div class="bottom-nav-item active" id="nav-home" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Beranda
+    </div>
+    <div class="bottom-nav-item" id="nav-explore" onclick="showPage('explore')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Jelajahi
+    </div>
+    <div class="bottom-nav-item" id="nav-plan" onclick="showPage('plan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Plan
+    </div>
+    <div class="bottom-nav-item" id="nav-profile" onclick="handleProfileNav()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil
+    </div>
+  </div>
+</nav>
+
+<!-- FAB -->
+<button class="fab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Ke atas">↑</button>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+
+// ==================== DATA FROM CSV ====================
+// Google Drive folder: https://drive.google.com/drive/folders/1VUGXgZeE59R__R0hztMr6vHu4RBEPgrA
+const DRIVE_FOLDER = '1VUGXgZeE59R__R0hztMr6vHu4RBEPgrA';
+
+// Image mapping: destination name → Google Drive file name (user should rename files to match)
+// Format: destination name (lowercase, spaces to underscores) → image filename
+const DEST_IMAGE_IDS = {
+  'Jawa Timur Park 1': '1axrWvzZwurVCWFBTj449oXOmNoYJz8uZ',
+  'Jawa Timur Park 2': '16o61tur6RbOxyEi6Dr_7dHc140LBimlV',
+  'Jawa Timur Park 3': '1Lz4wh8IUc1FKR-YYd3xxEy_q1bAR9ltS',
+  'Batu Night Spectacular': '1RIobxmCQRz4rDcl118ffKK0V_vaBo0cl',
+  'Eco Green Park': '1XwUpqnkQgF8Fm_0lPVmeF_xaSDu7gb3Q',
+  'Museum Angkut': '1Ne41DuY0oi3cYzCuA_9VLmQvioFa0CnP',
+  'Coban Rondo': '17g0YV-SdKyXvPxHWMAVvFIhhk0DSRKvm',
+  'Pantai Tiga Warna': '1flYxaBOnix7PpLnQEIP_RWUgYeQ93QIV',
+  'Pantai Balekambang': '1dbR3THyLWn20lehGrzQI0VdViWOksZNc',
+  'Bukit Teletubbies Bromo': '1xIC984--66AkTZE9y0g2lMBpXAxY31AT',
+  'Kayutangan Heritage': '1IvJt2j7LIeQODt6UhOFZdB0YmeLkg4RG',
+  'Alun-Alun Kota Malang': '1kxIgvSHIsEyv7E6-FJJ1mfet2iDZKQGO',
+  'Alun-Alun Tugu': '1hM7ByqCxnpogmzkufFFhxrPYaUv2D-Si',
+  'Batu Love Garden (BALOGA)': '1JuZFx5xloI3iLb7AqPhFTWrtNYnqBzpT',
+  'Bukit Kuneer': '15VTIcisM-JOmF30XinBvUhVSq_8eHVY0',
+  'Bukit Nirwana': '19qQ-B3LxvZvgFAcbKWbXuBPiZw7wkL_W',
+  'Bukit Paralayang Batu': '1opnkFL0CCatZBzaxYubAY8VS5Ln633Je',
+  'Bumi Perkemahan Bedengan': '1IFPoXMRjKZNUdiuuXD1xmor4QgDc93iR',
+  'Coban Pelangi': '1H4CVna1VN-UtEKqgpATAvyH5RSIJ5n-h',
+  'Coban Talun': '1EFrBaQo3jcN83CgeeEx5XAABKtYtUUed',
+  'Coban Trisula': '1VkK1_GsTUkzTGrDg1F1Yqz8LOEqowJr3',
+  'Desa Wisata Ngadas': '15mpA7TBqskONXN9ZtvSk7ORiGODPVxyL',
+  'Galeri Raos': '1olTO_Zs5mniQTlKrjs4nuA13u2xhQZHx',
+  'Gedung Kesenian Gajayana': '17IPLjpHYv9QvQKuPl8uUS0BPsdOl6Ho3',
+  'Hawai Waterpark': '10n-fKPQK230TfUDWgfBbgifnrTOe6juD',
+  'Infinite World Batu': '1LMo2gyPi33D5jPFqXzWTvGt83ONiNjD_',
+  'Kampung 3D Malang': '1YOyLz9FuS8oWHf1oWLA0Ybudq7dK7lxM',
+  'Kampung Arema': '1vYQZSZMzV6SrInjHPPQuG4rrCrEWwZT1',
+  'Kampung Keramik Dinoyo': '1m0VyXPnZbXGhtD3ZHMgemTtQ9XylWc89',
+  'Kampung Warna-Warni Jodipan': '1tYMlgv0uUHwFE3MBmNhK5iaWBZw9XEza',
+  'Kebun Teh Wonosari': '1jtmd8qwpPBYiJYZoo8EbFjwKxpINbOw7',
+  'Kids Playground Hawai Mall': '1AFLY7zys_1kLL62ochm09J1zxMql-uEM',
+  'Kusuma Agrowisata': '1Wdm0mWxnw-HQ4y753m4da3Cg_svYCffq',
+  'Ledok Ombo Camp Ground': '1I9q1gmf1SLz7PSZtkBVJiicDnqdYZbO0',
+  'Lembah Indah Malang': '1uYIkuNgJtRpY7UYiqh6B8d8X_jp7YwJ8',
+  'Lembah Tumpang Resort': '1azZVwypM0Sx2y_38PI6O7jWAgfDaBnp5',
+  'Lumbung Stroberi Poncokusumo': '1Haofz4PY2qwKqcHBTFrmOva3PM9KtDs2',
+  'Malang Creative Center': '19bhjtwcCNgjLnJQJ8hKdBAy5X7s70IVW',
+  'Malang Night Paradise': '1mZnqZWz_a3Y5JkaUjio-HPYWQogw_Bve',
+  'Malang Smart Arena': '18DgDEJq2zoQhA0oqYZHfA6wpaAV5PAot',
+  'Museum Musik Dunia': '1QY7Bwbeo9zas3dRPqyy8Hy_uKmBCVKWs',
+  'Museum Brawijaya': '1Y-vCjzln-HHWTER1QSWb8ZEkDEBrxT2T',
+  'Mpu Purwa Museum': '1T12sXIldJAMwoEZK8NW615rBSHuwbKte',
+  'The Bagong Adventure Museum Tubuh': '1TWMkvoEnRk620w3GzA33jCjwVwfQAJQz',
+  'Pantai Batu Bengkung': '1yFnc35yPiHwQpvSa4yIMk8SLWU9VhTcH',
+  'Pantai Clungup': '1cl-cdCbz5c58DvPFEU8RECtWT3w2eqUx',
+  'Pantai Goa Cina': '1Yf0MZtfSR7MZLB-3PLz6HAmpam7wNxko',
+  'Pantai Ngliyep': '1UmjP_b3gxCrFuIs_whRNbCArfXmDatWd',
+  'Pantai Sendang Biru': '1afRGUYekzKwP3YwIqXKPEyc06dQJ20cb',
+  'Pantai Teluk Asmara': '1ZcCNZS9hujaGd_PjNzV7mbagazCMNyy-',
+  'Pantai Watu Leter': '1oK10wuzi2o26BWRlxJA8kF0Bc88HeOOI',
+  'Predator Fun Park': '1PmN6N3NeW-DxjnGxVHrURfcuovYcLWxy',
+  'Flora Wisata Santerra': '1Wrjoh0awaVSk6EmwZIoA0r5vp_hsGkRD',
+  'Taman Rekreasi Selecta': '1WTNzOuBJYh3cHXNp-Vr5aJR-xKuhM93R',
+  'Sumber Jenon': '1icinL00bWvRQyj1RB237YDxTCa9w_cHB',
+  'Sumber Maron': '1GE4HBGfSDE7PIxshZefaoc-w839vBEfP',
+  'Sumber Sirah': '1YJH48DmL4ydMU56yNJxG4eNAp3DOOQlS',
+  'Taman Pintar Trunojoyo': '1Izf6yy2Cp9fJFAJhf1dly_BTZT47vmsG',
+  'Taman Rekreasi Sengkaling': '14B2rML4rtPCN3g7iSGTiPxIPdJhsy6aL',
+  'Wendit Waterpark & Sumber Air': '1yp8x8FMV7y4tTqy0OJuyVAml-KwUxjL0',
+  'Kampung Topeng Malangan': '1l_pFV7cqxCs7mByTbnuT5M_qaNXVJ16b'
+};
+
+function getDriveImageUrl(name) {
+  const id = DEST_IMAGE_IDS[name];
+  if (!id) return null;
+  return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w400';
+}
+
+// ==================== DESTINATIONS (parsed from CSV) ====================
+const DESTINATIONS = [
+  {id:1,name:"Jawa Timur Park 1",lat:-7.8838,lng:112.5249,cat:"Rekreasi",price:130000,open:"08:30",close:"16:30",rating:4.6,outdoor:false},
+  {id:2,name:"Jawa Timur Park 2",lat:-7.8845,lng:112.5292,cat:"Rekreasi",price:130000,open:"10:00",close:"17:00",rating:4.7,outdoor:false},
+  {id:3,name:"Jawa Timur Park 3",lat:-7.9113,lng:112.5507,cat:"Rekreasi",price:170000,open:"11:00",close:"20:00",rating:4.6,outdoor:false},
+  {id:4,name:"Batu Night Spectacular",lat:-7.8966,lng:112.5331,cat:"Rekreasi",price:110000,open:"15:00",close:"23:00",rating:4.5,outdoor:false},
+  {id:5,name:"Eco Green Park",lat:-7.8891,lng:112.5306,cat:"Edukasi",price:90000,open:"09:00",close:"16:30",rating:4.6,outdoor:false},
+  {id:6,name:"Hawai Waterpark",lat:-7.9397,lng:112.659,cat:"Rekreasi",price:120000,open:"09:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:7,name:"Taman Rekreasi Selecta",lat:-7.8047,lng:112.5195,cat:"Rekreasi",price:50000,open:"08:00",close:"17:00",rating:4.4,outdoor:true},
+  {id:8,name:"Flora Wisata Santerra",lat:-7.8465,lng:112.4735,cat:"Rekreasi",price:40000,open:"08:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:9,name:"Kusuma Agrowisata",lat:-7.8707,lng:112.5233,cat:"Agrowisata",price:60000,open:"08:00",close:"17:00",rating:4.4,outdoor:true},
+  {id:10,name:"Air Terjun Coban Rondo",lat:-7.8843,lng:112.4765,cat:"Alam",price:40000,open:"08:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:11,name:"Pantai Tiga Warna",lat:-8.4372,lng:112.6801,cat:"Alam",price:10000,open:"07:00",close:"17:00",rating:4.7,outdoor:true},
+  {id:12,name:"Pantai Goa Cina",lat:-8.445,lng:112.696,cat:"Alam",price:15000,open:"07:00",close:"18:00",rating:4.5,outdoor:true},
+  {id:13,name:"Pantai Ngliyep",lat:-8.4095,lng:112.3743,cat:"Alam",price:15000,open:"07:00",close:"18:00",rating:4.4,outdoor:true},
+  {id:14,name:"Sumber Sirah",lat:-8.1587,lng:112.63,cat:"Alam",price:5000,open:"07:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:15,name:"Sumber Maron",lat:-8.195,lng:112.585,cat:"Alam",price:5000,open:"07:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:16,name:"Kayutangan Heritage",lat:-7.9826,lng:112.6301,cat:"Wisata Sejarah",price:0,open:"24 Jam",close:"24 Jam",rating:4.6,outdoor:true},
+  {id:17,name:"Malang Creative Center",lat:-7.9455,lng:112.6423,cat:"Edukasi",price:0,open:"09:00",close:"21:00",rating:4.5,outdoor:false},
+  {id:18,name:"Alun-Alun Kota Malang",lat:-7.9825,lng:112.63,cat:"Rekreasi",price:0,open:"24 Jam",close:"24 Jam",rating:4.7,outdoor:true},
+  {id:19,name:"Alun-Alun Tugu",lat:-7.9778,lng:112.6313,cat:"Wisata Kota",price:0,open:"24 Jam",close:"24 Jam",rating:4.6,outdoor:true},
+  {id:20,name:"Coban Rondo",lat:-7.8842,lng:112.4769,cat:"Alam",price:37500,open:"08:00",close:"16:00",rating:4.5,outdoor:true},
+  {id:21,name:"Coban Talun",lat:-7.8048,lng:112.5181,cat:"Alam",price:17500,open:"08:00",close:"16:00",rating:4.4,outdoor:true},
+  {id:22,name:"Kampung Arema",lat:-7.9765,lng:112.6392,cat:"Budaya",price:5000,open:"07:00",close:"17:00",rating:4.3,outdoor:false},
+  {id:23,name:"Museum Angkut",lat:-7.8789,lng:112.5194,cat:"Edukasi",price:110000,open:"12:00",close:"20:00",rating:4.7,outdoor:false},
+  {id:24,name:"Museum Brawijaya",lat:-7.9722,lng:112.6225,cat:"Edukasi",price:5000,open:"08:00",close:"14:00",rating:4.4,outdoor:false},
+  {id:25,name:"Kampung Warna-Warni Jodipan",lat:-7.979,lng:112.6379,cat:"Rekreasi",price:5000,open:"07:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:26,name:"Predator Fun Park",lat:-7.9142,lng:112.5585,cat:"Edukasi",price:55000,open:"08:30",close:"16:30",rating:4.3,outdoor:false},
+  {id:27,name:"Taman Rekreasi Sengkaling",lat:-7.9344,lng:112.5991,cat:"Rekreasi",price:32500,open:"08:00",close:"17:00",rating:4.2,outdoor:true},
+  {id:28,name:"Lembah Indah Malang",lat:-8.0401,lng:112.5152,cat:"Alam",price:22500,open:"08:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:29,name:"Pantai Balekambang",lat:-8.4032,lng:112.536,cat:"Alam",price:15000,open:"07:00",close:"18:00",rating:4.6,outdoor:true},
+  {id:30,name:"Bukit Paralayang Batu",lat:-7.8409,lng:112.4946,cat:"Alam",price:10000,open:"07:00",close:"22:00",rating:4.6,outdoor:true},
+  {id:31,name:"Batu Love Garden (BALOGA)",lat:-7.8962,lng:112.5305,cat:"Edukasi",price:67500,open:"08:30",close:"16:30",rating:4.5,outdoor:true},
+  {id:32,name:"The Bagong Adventure Museum Tubuh",lat:-7.884,lng:112.5256,cat:"Edukasi",price:100000,open:"10:00",close:"16:00",rating:4.6,outdoor:false},
+  {id:33,name:"Dino Park (Jatim Park 3)",lat:-7.9157,lng:112.5517,cat:"Edukasi",price:130000,open:"11:00",close:"20:00",rating:4.7,outdoor:false},
+  {id:34,name:"Museum Musik Dunia",lat:-7.9163,lng:112.552,cat:"Edukasi",price:55000,open:"12:00",close:"20:00",rating:4.5,outdoor:false},
+  {id:35,name:"Infinite World Batu",lat:-7.916,lng:112.5523,cat:"Rekreasi",price:32500,open:"11:00",close:"20:00",rating:4.4,outdoor:false},
+  {id:36,name:"Malang Smart Arena",lat:-7.939,lng:112.6575,cat:"Edukasi",price:85000,open:"09:00",close:"20:00",rating:4.4,outdoor:false},
+  {id:37,name:"Taman Pintar Trunojoyo",lat:-7.977,lng:112.6361,cat:"Edukasi",price:0,open:"24 Jam",close:"24 Jam",rating:4.3,outdoor:true},
+  {id:38,name:"Kampung 3D Malang",lat:-7.9829,lng:112.6355,cat:"Edukasi",price:10000,open:"08:00",close:"17:00",rating:4.2,outdoor:false},
+  {id:39,name:"Wendit Waterpark & Sumber Air",lat:-7.9418,lng:112.7034,cat:"Edukasi Alam",price:22500,open:"08:00",close:"17:00",rating:4.1,outdoor:true},
+  {id:40,name:"Kebun Teh Wonosari",lat:-7.8265,lng:112.6624,cat:"Edukasi Alam",price:17500,open:"07:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:41,name:"Lembah Tumpang Resort",lat:-7.9795,lng:112.7498,cat:"Edukasi Budaya",price:65000,open:"08:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:42,name:"Pantai Sendang Biru",lat:-8.4312,lng:112.678,cat:"Alam",price:10000,open:"06:00",close:"18:00",rating:4.4,outdoor:true},
+  {id:43,name:"Pantai Clungup",lat:-8.4338,lng:112.6883,cat:"Edukasi Alam",price:100000,open:"07:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:44,name:"Sumber Jenon",lat:-8.087,lng:112.6884,cat:"Alam",price:5000,open:"07:00",close:"17:00",rating:4.5,outdoor:true},
+  {id:45,name:"Bukit Nirwana",lat:-7.865,lng:112.4632,cat:"Alam",price:12500,open:"07:00",close:"18:00",rating:4.3,outdoor:true},
+  {id:46,name:"Bumi Perkemahan Bedengan",lat:-7.9215,lng:112.5298,cat:"Edukasi Alam",price:12500,open:"07:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:47,name:"Museum Musik Indonesia",lat:-7.9823,lng:112.6308,cat:"Edukasi",price:10000,open:"10:00",close:"17:00",rating:4.4,outdoor:false},
+  {id:48,name:"Mpu Purwa Museum",lat:-7.9461,lng:112.6147,cat:"Edukasi",price:0,open:"08:00",close:"16:00",rating:4.5,outdoor:false},
+  {id:49,name:"Kids Playground Hawai Mall",lat:-7.9255,lng:112.6581,cat:"Rekreasi",price:65000,open:"10:00",close:"21:00",rating:4.4,outdoor:false},
+  {id:50,name:"Kampung Keramik Dinoyo",lat:-7.9445,lng:112.6073,cat:"Edukasi Budaya",price:0,open:"08:00",close:"17:00",rating:4.2,outdoor:false},
+  {id:51,name:"Galeri Raos",lat:-7.9815,lng:112.6305,cat:"Edukasi Budaya",price:10000,open:"10:00",close:"17:00",rating:4.3,outdoor:false},
+  {id:52,name:"Gedung Kesenian Gajayana",lat:-7.9768,lng:112.6222,cat:"Edukasi Budaya",price:0,open:"Event",close:"Event",rating:4.4,outdoor:false},
+  {id:53,name:"Malang Night Paradise",lat:-7.9258,lng:112.6579,cat:"Rekreasi Edukatif",price:92500,open:"17:45",close:"22:00",rating:4.6,outdoor:false},
+  {id:54,name:"Kampung Topeng Malangan",lat:-8.0214,lng:112.6025,cat:"Edukasi Budaya",price:12500,open:"08:00",close:"17:00",rating:4.5,outdoor:false},
+  {id:55,name:"Pantai Batu Bengkung",lat:-8.4315,lng:112.5175,cat:"Wisata Alam",price:12500,open:"07:00",close:"17:00",rating:4.4,outdoor:true},
+  {id:56,name:"Pantai Watu Leter",lat:-8.434,lng:112.5205,cat:"Wisata Alam",price:12500,open:"07:00",close:"17:00",rating:4.3,outdoor:true},
+  {id:57,name:"Desa Wisata Ngadas",lat:-7.942,lng:112.9545,cat:"Edukasi Budaya",price:10000,open:"08:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:58,name:"Bukit Teletubbies Bromo",lat:-7.9425,lng:112.95,cat:"Wisata Alam",price:29000,open:"05:00",close:"17:00",rating:4.7,outdoor:true},
+  {id:59,name:"Coban Trisula",lat:-8.015,lng:112.9,cat:"Wisata Alam",price:10000,open:"08:00",close:"16:00",rating:4.4,outdoor:true},
+  {id:60,name:"Coban Pelangi",lat:-7.8325,lng:112.816,cat:"Wisata Alam",price:15000,open:"07:00",close:"16:00",rating:4.5,outdoor:true},
+  {id:61,name:"Ledok Ombo Camp Ground",lat:-7.8355,lng:112.82,cat:"Ekowisata",price:17500,open:"08:00",close:"17:00",rating:4.4,outdoor:true},
+  {id:62,name:"Bukit Kuneer",lat:-7.811,lng:112.668,cat:"Eduwisata",price:10000,open:"07:00",close:"16:00",rating:4.5,outdoor:true},
+  {id:63,name:"Pantai Teluk Asmara",lat:-8.401,lng:112.682,cat:"Wisata Alam",price:15000,open:"07:00",close:"17:00",rating:4.6,outdoor:true},
+  {id:64,name:"Lumbung Stroberi Poncokusumo",lat:-7.9,lng:112.8,cat:"Eduwisata",price:17500,open:"08:00",close:"16:00",rating:4.3,outdoor:true}
+];
+
+const CAT_ICONS = {
+  'Rekreasi':'🎡','Alam':'🏞️','Edukasi':'🎓','Agrowisata':'🌱','Budaya':'🏛️',
+  'Wisata Sejarah':'🏺','Wisata Kota':'🌆','Edukasi Alam':'🌿','Edukasi Budaya':'🎭',
+  'Wisata Alam':'🏔️','Ekowisata':'🌲','Eduwisata':'🔭','Rekreasi Edukatif':'🎪'
+};
+
+const CATEGORIES = [
+  {id:'Alam',label:'Alam',icon:'🏞️',desc:'Air terjun, pantai, bukit'},
+  {id:'Rekreasi',label:'Rekreasi',icon:'🎡',desc:'Taman hiburan, waterpark'},
+  {id:'Edukasi',label:'Edukasi',icon:'🎓',desc:'Museum, pusat edukasi'},
+  {id:'Budaya',label:'Budaya',icon:'🏛️',desc:'Kampung budaya, seni'},
+  {id:'Agrowisata',label:'Agrowisata',icon:'🌱',desc:'Kebun & pertanian wisata'},
+  {id:'Wisata Sejarah',label:'Sejarah',icon:'🏺',desc:'Situs bersejarah'},
+  {id:'Wisata Kota',label:'Kota',icon:'🌆',desc:'Wisata perkotaan'},
+  {id:'Edukasi Alam',label:'Edu-Alam',icon:'🌿',desc:'Alam & edukasi'},
+  {id:'Edukasi Budaya',label:'Edu-Budaya',icon:'🎭',desc:'Budaya & edukasi'},
+  {id:'Wisata Alam',label:'Wisata Alam',icon:'🏔️',desc:'Pegunungan & pantai'},
+  {id:'Ekowisata',label:'Ekowisata',icon:'🌲',desc:'Alam & camping'},
+  {id:'Eduwisata',label:'Eduwisata',icon:'🔭',desc:'Wisata edukatif'},
+  {id:'Rekreasi Edukatif',label:'Rekreasi Edu',icon:'🎪',desc:'Hiburan & belajar'}
+];
+
+const ACCOMMODATIONS = [
+  {id:'homestay',name:'Homestay / Penginapan Lokal',icon:'🏠',price:100000,desc:'Murah, nyaman, pengalaman lokal'},
+  {id:'guest',name:'Guest House / Kost Harian',icon:'🏡',price:150000,desc:'Pilihan ekonomis di pusat kota'},
+  {id:'budget',name:'Hotel Budget / OYO',icon:'🏨',price:200000,desc:'AC, WiFi, kamar mandi dalam'},
+  {id:'midrange',name:'Hotel Mid-Range',icon:'🏩',price:350000,desc:'Kolam renang, sarapan, parkir'},
+  {id:'villa',name:'Villa / Cottage',icon:'🏰',price:500000,desc:'Privat, cocok untuk keluarga'},
+  {id:'resort',name:'Resort / Hotel Bintang',icon:'⭐',price:800000,desc:'Fasilitas lengkap, pemandangan indah'},
+];
+
+// ==================== STATE ====================
+let state = {
+  user:null, currentPage:'landing', prevPage:'home', currentStep:1,
+  selectedCats:[], budget:500000, duration:1, wishlist:[],
+  selectedDest:null, generatedItinerary:[], weather:null,
+  userLocation:null, selectedAccom:null, accomBudget:200000,
+  savedItineraries:[], homeMap:null, detailMap:null, resultMap:null,
+  planWishlist:[]
+};
+
+function loadState(){
+  try {
+    const u=localStorage.getItem('itinix_user'); if(u) state.user=JSON.parse(u);
+    const s=localStorage.getItem('itinix_saved'); if(s) state.savedItineraries=JSON.parse(s);
+    const w=localStorage.getItem('itinix_wishlist'); if(w) state.wishlist=JSON.parse(w);
+  } catch(e){}
+}
+function saveUser(){localStorage.setItem('itinix_user',JSON.stringify(state.user))}
+function saveSaved(){localStorage.setItem('itinix_saved',JSON.stringify(state.savedItineraries))}
+function saveWishlist(){localStorage.setItem('itinix_wishlist',JSON.stringify(state.wishlist))}
+
+// ==================== AUTH ====================
+function switchAuthTab(tab){
+  document.getElementById('tabLogin').classList.toggle('active',tab==='login');
+  document.getElementById('tabRegister').classList.toggle('active',tab==='register');
+  document.getElementById('loginForm').style.display=tab==='login'?'':'none';
+  document.getElementById('registerForm').style.display=tab==='register'?'':'none';
+}
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pwd=document.getElementById('loginPassword').value;
+  if(!email||!pwd){showToast('Isi email dan password','error');return}
+  const users=JSON.parse(localStorage.getItem('itinix_users')||'[]');
+  const found=users.find(u=>u.email===email&&u.password===pwd);
+  if(!found){showToast('Email atau password salah ❌','error');return}
+  state.user=found; saveUser(); closeModal('authModal');
+  updateUIForUser(); showToast(`Selamat datang, ${found.name}! 🎉`,'success');
+  if(state.currentPage==='landing'){
+    renderHome();showPage('home');
+    if(!localStorage.getItem('itinix_loc_asked')){
+      setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},800);
+    } else { fetchWeather(-7.9666,112.6326); }
+  }
+}
+function doRegister(){
+  const first=document.getElementById('regFirst').value.trim();
+  const last=document.getElementById('regLast').value.trim();
+  const email=document.getElementById('regEmail').value.trim();
+  const pwd=document.getElementById('regPassword').value;
+  const city=document.getElementById('regCity').value.trim();
+  if(!first||!email||!pwd){showToast('Lengkapi semua field yang wajib','error');return}
+  if(pwd.length<6){showToast('Password minimal 6 karakter','error');return}
+  const users=JSON.parse(localStorage.getItem('itinix_users')||'[]');
+  if(users.find(u=>u.email===email)){showToast('Email sudah terdaftar','error');return}
+  const newUser={id:Date.now(),name:`${first} ${last}`.trim(),email,password:pwd,avatar:null,city,joined:new Date().toISOString()};
+  users.push(newUser);
+  localStorage.setItem('itinix_users',JSON.stringify(users));
+  state.user=newUser; saveUser(); closeModal('authModal');
+  updateUIForUser(); showToast(`Akun berhasil dibuat, ${first}! 🎉`,'success');
+  if(state.currentPage==='landing'){
+    renderHome();showPage('home');
+    if(!localStorage.getItem('itinix_loc_asked')){
+      setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},800);
+    } else { fetchWeather(-7.9666,112.6326); }
+  }
+}
+function doLogout(){
+  if(!confirm('Yakin ingin keluar?'))return;
+  state.user=null; localStorage.removeItem('itinix_user');
+  updateUIForUser(); showLanding(); showToast('Berhasil keluar','info');
+}
+function updateUIForUser(){
+  const loggedIn=!!state.user;
+  document.getElementById('loginBtn').style.display=loggedIn?'none':'';
+  document.getElementById('userAvatar').style.display=loggedIn?'':'none';
+  if(loggedIn){
+    const av=document.getElementById('avatarEl');
+    if(state.user.avatar){av.style.backgroundImage=`url(${state.user.avatar})`;av.style.backgroundSize='cover';av.textContent='';}
+    else{av.style.backgroundImage='';av.textContent=(state.user.name||'?')[0].toUpperCase();}
+    updateProfilePage();
+  }
+}
+function handleProfileNav(){
+  if(!state.user){openModal('authModal');return}
+  showPage('profile');
+}
+
+// ==================== PAGES ====================
+function showPage(page){
+  if(page==='landing'){showLanding();return}
+  state.prevPage=state.currentPage; state.currentPage=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pageEl=document.getElementById('page-'+page);
+  if(pageEl) pageEl.classList.add('active');
+  else { console.warn('page not found:', page); return; }
+  document.getElementById('mainNav').style.display='flex';
+  const bn=document.querySelector('.bottom-nav');
+  if(bn) bn.style.display='';
+  window.scrollTo(0,0); setActiveNav(page);
+  if(page==='explore') renderExplore();
+  if(page==='profile') renderProfile();
+  if(page==='plan') initPlan();
+  if(page==='result') setTimeout(renderResult,100);
+  if(page==='home') renderHome();
+}
+function showLanding(){
+  state.currentPage='landing';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const lp=document.getElementById('page-landing');
+  if(lp) lp.classList.add('active');
+  document.getElementById('mainNav').style.display='none';
+  const bn=document.querySelector('.bottom-nav');
+  if(bn) bn.style.display='none';
+  window.scrollTo(0,0);
+}
+function setActiveNav(page){
+  document.querySelectorAll('.bottom-nav-item').forEach(el=>{
+    el.classList.remove('active');
+    if(el.id==='nav-'+page) el.classList.add('active');
+  });
+}
+function goBackFromDetail(){showPage(state.prevPage==='detail'?'home':state.prevPage)}
+
+// ==================== MODALS ====================
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+// ==================== TOAST ====================
+function showToast(msg,type='info'){
+  const t=document.createElement('div'); t.className=`toast ${type}`;
+  const icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  t.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(24px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300)},3200);
+}
+
+// ==================== LOCATION ====================
+function requestLocation(){
+  closeModal('locationModal');
+  if(!navigator.geolocation){showToast('Browser tidak mendukung geolokasi','error');setDefaultLocation();return}
+  showToast('Mengambil lokasi...','info');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    state.userLocation={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    document.getElementById('homeLocationBanner').style.display='none';
+    document.getElementById('homeMapContainer').style.display='block';
+    initHomeMap();
+    showToast('Lokasi berhasil dideteksi 📍','success');
+    fetchWeather(state.userLocation.lat,state.userLocation.lng);
+  },err=>{
+    showToast('Gagal mendapat lokasi. Pakai Malang default.','warning');
+    setDefaultLocation();
+  },{timeout:10000});
+}
+function setDefaultLocation(){
+  state.userLocation={lat:-7.9666,lng:112.6326};
+  document.getElementById('homeLocationBanner').style.display='none';
+  document.getElementById('homeMapContainer').style.display='block';
+  initHomeMap(); fetchWeather(-7.9666,112.6326);
+}
+function skipLocation(){
+  closeModal('locationModal'); fetchWeather(-7.9666,112.6326);
+}
+
+// ==================== HOME MAP ====================
+function initHomeMap(){
+  if(state.homeMap){state.homeMap.remove();state.homeMap=null}
+  const loc=state.userLocation||{lat:-7.9666,lng:112.6326};
+  state.homeMap=L.map('homeMap',{zoomControl:true,scrollWheelZoom:false}).setView([loc.lat,loc.lng],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18}).addTo(state.homeMap);
+  if(state.userLocation){
+    const userIcon=L.divIcon({className:'',html:`<div class="custom-marker pulse-marker" style="background:#1B4FFF">📍</div>`,iconSize:[36,36],iconAnchor:[18,18]});
+    L.marker([loc.lat,loc.lng],{icon:userIcon}).addTo(state.homeMap).bindPopup('<strong>📍 Lokasiku</strong><br>Kamu ada di sini');
+  }
+  // All destinations on map
+  DESTINATIONS.forEach(d=>{
+    const col=catColor(d.cat);
+    const icon=L.divIcon({className:'',html:`<div class="custom-marker" style="background:${col};font-size:12px">${CAT_ICONS[d.cat]||'📍'}</div>`,iconSize:[32,32],iconAnchor:[16,16]});
+    L.marker([d.lat,d.lng],{icon}).addTo(state.homeMap)
+      .bindPopup(`<strong>${d.name}</strong><br><span style="color:#5A6480">${d.cat}</span><br>⭐ ${d.rating} • ${d.price>0?'Rp '+d.price.toLocaleString():'Gratis'}<br><a href="#" onclick="showDetail(${d.id},'home')" style="color:#1B4FFF;font-weight:600">Lihat Detail →</a>`);
+  });
+}
+function catColor(cat){
+  if(cat.includes('Alam')||cat.includes('Eco')||cat.includes('wisata')) return '#00C9A7';
+  if(cat.includes('Rekre')) return '#1B4FFF';
+  if(cat.includes('Edukasi')||cat.includes('Museum')) return '#8B5CF6';
+  if(cat.includes('Budaya')) return '#F5A623';
+  if(cat.includes('Agro')) return '#65A30D';
+  if(cat.includes('Sejarah')) return '#B45309';
+  if(cat.includes('Kota')) return '#0EA5E9';
+  return '#6366F1';
+}
+
+// ==================== WEATHER ====================
+async function fetchWeather(lat,lng){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true&hourly=precipitation_probability,temperature_2m&timezone=Asia%2FJakarta&forecast_days=2`);
+    if(!r.ok) throw new Error();
+    const data=await r.json();
+    state.weather=data.current_weather;
+    state.weather.precipitation=data.hourly?.precipitation_probability?.[new Date().getHours()]||0;
+    state.weather.hourlyTemp=data.hourly?.temperature_2m||[];
+    state.weather.hourlyRain=data.hourly?.precipitation_probability||[];
+    renderWeatherWidgets();
+  }catch(e){
+    state.weather={weathercode:0,temperature:28,windspeed:10,precipitation:20};
+    renderWeatherWidgets();
+  }
+}
+function getWeatherInfo(code,precip){
+  const isRainy=code>=51||precip>60;
+  const isDrizzle=code>=41&&code<51||precip>40;
+  const isCloudy=code>=1&&code<41;
+  if(isRainy) return {icon:'🌧️',label:'Hujan',desc:'Cuaca kurang ideal untuk outdoor. Kami prioritaskan destinasi indoor.',outdoor:false,color:'#0EA5E9',advice:'Bawa jas hujan jika harus keluar'};
+  if(isDrizzle) return {icon:'🌦️',label:'Gerimis / Berawan',desc:'Cuaca kurang stabil. Siapkan payung dan pilih destinasi indoor terlebih dahulu.',outdoor:false,color:'#64B5F6',advice:'Mulai dari destinasi indoor, pantau cuaca'};
+  if(isCloudy) return {icon:'⛅',label:'Berawan',desc:'Cuaca cukup baik untuk berwisata. Siapkan jaket tipis.',outdoor:true,color:'#94A3B8',advice:'Cocok untuk outdoor, bawa sunscreen'};
+  return {icon:'☀️',label:'Cerah',desc:'Cuaca sangat ideal untuk semua jenis wisata!',outdoor:true,color:'#F5A623',advice:'Bawa sunscreen dan air minum cukup'};
+}
+function renderWeatherWidgets(){
+  if(!state.weather) return;
+  const w=state.weather;
+  const info=getWeatherInfo(w.weathercode||0,w.precipitation||0);
+  const hw=document.getElementById('homeWeatherWidget');
+  if(hw) hw.innerHTML=`<div class="weather-card"><div class="weather-icon">${info.icon}</div><div><div style="font-size:18px;font-weight:700">${Math.round(w.temperature||28)}°C — ${info.label}</div><div style="opacity:.88;font-size:13px;margin-top:5px">${info.desc}</div><div style="opacity:.75;font-size:12px;margin-top:3px">💨 ${Math.round(w.windspeed||10)} km/h • 🌧 Hujan: ${w.precipitation||0}%</div></div></div>`;
+  const nw=document.getElementById('navWeather');
+  if(nw){nw.innerHTML=`${info.icon} ${Math.round(w.temperature||28)}°C`;nw.style.display='flex';}
+  const pw=document.getElementById('planWeatherInfo');
+  if(pw) pw.innerHTML=`<strong>${info.icon} ${info.label}</strong> — ${Math.round(w.temperature||28)}°C. ${info.desc} <em style="color:var(--text-muted)">💡 ${info.advice}</em>`;
+}
+
+// ==================== HOME ====================
+function renderHome(){
+  const popular=[...DESTINATIONS].sort((a,b)=>b.rating-a.rating).slice(0,8);
+  const grid=document.getElementById('popularGrid');
+  if(grid) grid.innerHTML=popular.map(d=>destCardHTML(d,'home')).join('');
+  const catB=document.getElementById('catBrowse');
+  if(catB){
+    const cats=[...new Set(DESTINATIONS.map(d=>d.cat))];
+    catB.innerHTML=cats.map(c=>{
+      const cat=CATEGORIES.find(x=>x.id===c)||{icon:'📍',label:c};
+      const count=DESTINATIONS.filter(d=>d.cat===c).length;
+      return `<div class="tag" onclick="filterByCat('${c}')">${cat.icon} ${cat.label} <span style="opacity:.55;font-size:11px">(${count})</span></div>`;
+    }).join('');
+  }
+}
+function filterByCat(cat){
+  showPage('explore');
+  setTimeout(()=>{document.getElementById('exploreCatFilter').value=cat;filterExplore();},100);
+}
+function heroSearchFn(){
+  const q=document.getElementById('heroSearch').value.trim();
+  if(q.length>1){showPage('explore');setTimeout(()=>{document.getElementById('exploreSearch').value=q;filterExplore();},100);}
+}
+
+// ==================== DEST CARD HTML ====================
+function destCardHTML(d,src='home'){
+  const inWish=state.wishlist.includes(d.id);
+  const icon=CAT_ICONS[d.cat]||'📍';
+  const stars='⭐'.repeat(Math.round(d.rating));
+  const driveUrl=getDriveImageUrl(d.name);
+  const imgHtml=driveUrl
+    ? `<div class="dest-card-img" id="card-img-${d.id}"><img src="${driveUrl}" alt="${d.name}" loading="lazy" onerror="this.parentElement.innerHTML='${icon}'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0">${icon}</div>`
+    : `<div class="dest-card-img img-ph" id="card-img-${d.id}">${icon}</div>`;
+  return `<div class="dest-card" onclick="showDetail(${d.id},'${src}')">
+    <div style="position:relative">
+      ${imgHtml}
+      <button class="wish-btn ${inWish?'active':''}" onclick="event.stopPropagation();toggleWish(${d.id})" title="${inWish?'Hapus dari':'Tambah ke'} wishlist">${inWish?'❤️':'🤍'}</button>
+      <span class="badge badge-primary" style="position:absolute;bottom:8px;left:8px;font-size:10px">${d.cat}</span>
+      <span class="${d.outdoor?'outdoor-badge':'indoor-badge'} dest-type-badge" style="position:absolute;top:8px;left:8px">${d.outdoor?'🌿 Outdoor':'🏛️ Indoor'}</span>
+    </div>
+    <div class="dest-card-body">
+      <div class="dest-card-name">${d.name}</div>
+      <div style="font-size:12px;color:var(--text-muted)">${d.open} – ${d.close}</div>
+      <div class="dest-card-meta">
+        <span style="font-size:13px;color:var(--text-muted)">⭐ ${d.rating}</span>
+        <span style="font-size:13px;font-weight:700;color:${d.price===0?'var(--success)':'var(--primary)'}">${d.price===0?'Gratis':'Rp '+d.price.toLocaleString()}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==================== EXPLORE ====================
+function renderExplore(){
+  const cats=[...new Set(DESTINATIONS.map(d=>d.cat))];
+  const sel=document.getElementById('exploreCatFilter');
+  if(sel&&sel.options.length<=1){
+    cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+  }
+  filterExplore();
+}
+function filterExplore(){
+  const q=(document.getElementById('exploreSearch')?.value||'').toLowerCase();
+  const cat=document.getElementById('exploreCatFilter')?.value||'';
+  const sort=document.getElementById('exploreSortFilter')?.value||'rating';
+  let list=[...DESTINATIONS].filter(d=>{
+    const matchQ=!q||d.name.toLowerCase().includes(q)||d.cat.toLowerCase().includes(q);
+    const matchC=!cat||d.cat===cat;
+    return matchQ&&matchC;
+  });
+  if(sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+  else if(sort==='price_asc') list.sort((a,b)=>a.price-b.price);
+  else if(sort==='price_desc') list.sort((a,b)=>b.price-a.price);
+  else if(sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+  const cnt=document.getElementById('exploreCount');
+  if(cnt) cnt.textContent=`${list.length} destinasi ditemukan`;
+  const grid=document.getElementById('exploreGrid');
+  if(grid) grid.innerHTML=list.length>0?list.map(d=>destCardHTML(d,'explore')).join(''):`<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><p>Tidak ada destinasi yang cocok</p></div>`;
+}
+
+// ==================== DETAIL ====================
+function showDetail(id,src='home'){
+  const d=DESTINATIONS.find(x=>x.id===id);
+  if(!d)return;
+  state.selectedDest=d; state.prevPage=state.currentPage;
+  document.getElementById('detailNavTitle').textContent=d.name;
+  document.getElementById('detailName').textContent=d.name;
+  document.getElementById('detailCat').textContent=d.cat;
+  document.getElementById('detailStars').textContent='⭐'.repeat(Math.floor(d.rating));
+  document.getElementById('detailRatingNum').textContent=`${d.rating} / 5.0`;
+  document.getElementById('detailPrice').textContent=d.price===0?'GRATIS':'Rp '+d.price.toLocaleString();
+  document.getElementById('detailJam').textContent=`${d.open} – ${d.close}`;
+  document.getElementById('detailCoord').textContent=`${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}`;
+  document.getElementById('detailDesc').textContent=getDestDesc(d);
+  document.getElementById('detailFacilities').innerHTML=getFacilities(d).map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px"><span>${f.icon}</span><span>${f.label}</span></div>`).join('');
+  const imgEl=document.getElementById('detailImg');
+  const driveDetailUrl=getDriveImageUrl(d.name);
+  if(driveDetailUrl){
+    imgEl.innerHTML=`<img src="${driveDetailUrl}" alt="${d.name}" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0" onerror="this.parentElement.innerHTML='${CAT_ICONS[d.cat]||'🏞️'}'">`;
+  } else {
+    imgEl.innerHTML=`${CAT_ICONS[d.cat]||'🏞️'}`;
+  }
+  updateDetailWishBtn();
+  if(state.weather) renderDetailWeather(d);
+  showPage('detail');
+  setTimeout(()=>{
+    if(state.detailMap){state.detailMap.remove();state.detailMap=null}
+    state.detailMap=L.map('detailMap').setView([d.lat,d.lng],15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(state.detailMap);
+    const col=catColor(d.cat);
+    const icon=L.divIcon({className:'',html:`<div class="custom-marker pulse-marker" style="background:${col};font-size:18px">${CAT_ICONS[d.cat]||'📍'}</div>`,iconSize:[36,36],iconAnchor:[18,18]});
+    L.marker([d.lat,d.lng],{icon}).addTo(state.detailMap).bindPopup(`<strong>${d.name}</strong>`).openPopup();
+  },200);
+}
+function getDestDesc(d){
+  const descs={
+    'Alam':`${d.name} adalah destinasi alam memukau di Malang Raya yang menawarkan keindahan alam terbuka yang segar. Cocok untuk pecinta alam yang ingin menikmati udara pegunungan atau pantai yang jernih.`,
+    'Rekreasi':`${d.name} adalah taman rekreasi modern yang menawarkan berbagai wahana dan hiburan seru untuk seluruh keluarga. Tersedia berbagai atraksi menarik yang cocok untuk semua usia.`,
+    'Edukasi':`${d.name} adalah destinasi wisata edukasi yang kaya pengetahuan. Sempurna untuk keluarga dan pelajar yang ingin belajar sambil berlibur dengan cara yang menyenangkan dan interaktif.`,
+    'Budaya':`${d.name} menghadirkan kekayaan budaya lokal Malang yang autentik. Temukan keunikan tradisi, seni, dan kehidupan masyarakat setempat dalam suasana yang hangat dan berkesan.`,
+    'Agrowisata':`${d.name} adalah destinasi agrowisata yang menawarkan pengalaman langsung dengan dunia pertanian dan perkebunan. Segar, edukatif, dan sangat menyenangkan untuk keluarga.`
+  };
+  for(let k in descs) if(d.cat.includes(k)) return descs[k];
+  return `${d.name} adalah destinasi wisata unggulan di Malang Raya yang wajib dikunjungi. Menawarkan pengalaman unik dengan berbagai atraksi dan fasilitas yang lengkap untuk kenyamanan pengunjung.`;
+}
+function getFacilities(d){
+  const base=[{icon:'🚻',label:'Toilet Umum'},{icon:'🅿️',label:'Area Parkir'},{icon:'📶',label:'Area WiFi'}];
+  if(d.price>50000) base.push({icon:'🍽️',label:'Restoran/Kantin'},{icon:'🛒',label:'Toko Souvenir'});
+  if(d.cat.includes('Alam')) base.push({icon:'🥾',label:'Jalur Trekking'},{icon:'📸',label:'Spot Foto Alam'});
+  if(d.cat.includes('Rekreasi')) base.push({icon:'🎠',label:'Area Bermain'});
+  if(d.cat.includes('Edukasi')) base.push({icon:'📚',label:'Ruang Edukasi'});
+  if(d.outdoor) base.push({icon:'🌿',label:'Area Hijau'});
+  else base.push({icon:'❄️',label:'Ruang Ber-AC'});
+  return base;
+}
+function renderDetailWeather(d){
+  const w=state.weather;
+  const info=getWeatherInfo(w.weathercode||0,w.precipitation||0);
+  const isOutdoor=d.outdoor;
+  const advice=(!info.outdoor&&isOutdoor)?`⚠️ Cuaca sedang ${info.label.toLowerCase()}. Disarankan menunda kunjungan ke ${d.name} atau membawa jas hujan dan alas kaki anti-slip.`:(info.outdoor&&isOutdoor)?`✅ Cuaca ${info.label.toLowerCase()} sangat cocok untuk ${d.name}! Bawa sunscreen, topi, dan air minum cukup.`:`ℹ️ ${d.name} adalah destinasi indoor, tetap nyaman dikunjungi dalam kondisi cuaca apapun.`;
+  document.getElementById('detailWeatherContent').innerHTML=`<div class="weather-card" style="margin-bottom:16px"><div class="weather-icon">${info.icon}</div><div><div style="font-size:18px;font-weight:700">${Math.round(w.temperature||28)}°C — ${info.label}</div><div style="opacity:.88;font-size:13px;margin-top:4px">💧 Hujan: ${w.precipitation||0}% • 💨 Angin: ${Math.round(w.windspeed||10)} km/h</div></div></div><div class="card" style="padding:15px;border:1px solid var(--border)"><h4 style="font-size:13px;font-weight:700;margin-bottom:9px">💡 Saran untuk kunjungan ${d.name}</h4><p style="font-size:13px;color:var(--text-muted);line-height:1.7">${advice}</p></div>`;
+}
+function switchDetailTab(tab,el){
+  document.querySelectorAll('#page-detail .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('detailTabInfo').style.display=tab==='info'?'':'none';
+  document.getElementById('detailTabMap').style.display=tab==='map'?'':'none';
+  document.getElementById('detailTabWeather').style.display=tab==='weather'?'':'none';
+  if(tab==='map'&&state.detailMap) setTimeout(()=>state.detailMap.invalidateSize(),100);
+  if(tab==='weather'&&state.weather&&state.selectedDest) renderDetailWeather(state.selectedDest);
+}
+
+// ==================== WISHLIST ====================
+function toggleWish(id){
+  const idx=state.wishlist.indexOf(id);
+  if(idx>=0) state.wishlist.splice(idx,1); else state.wishlist.push(id);
+  saveWishlist();
+  showToast(idx>=0?'Dihapus dari wishlist':'Ditambahkan ke wishlist 💖',idx>=0?'info':'success');
+  renderHome(); if(state.currentPage==='explore') filterExplore(); updateProfileStats();
+}
+function toggleWishFromDetail(){
+  if(!state.selectedDest)return; toggleWish(state.selectedDest.id); updateDetailWishBtn();
+}
+function updateDetailWishBtn(){
+  if(!state.selectedDest)return;
+  const inW=state.wishlist.includes(state.selectedDest.id);
+  document.getElementById('detailWishBtn').textContent=inW?'❤️ Tersimpan':'🤍 Wishlist';
+  document.getElementById('detailAddWishBtn').textContent=inW?'❤️ Hapus Wishlist':'🤍 Tambah Wishlist';
+}
+
+// ==================== PLAN WIZARD ====================
+const STEP_NAMES=['Kategori','Budget & Durasi','Prioritas','Konfirmasi','Akomodasi'];
+function initPlan(){
+  state.currentStep=1; state.planWishlist=[];
+  renderStepProgress(); renderCategoryGrid(); showStep(1);
+  if(state.weather) renderWeatherWidgets();
+}
+function renderStepProgress(){
+  const sp=document.getElementById('stepProgress');
+  sp.innerHTML=STEP_NAMES.map((n,i)=>{
+    const s=i+1;
+    const cls=s<state.currentStep?'done':s===state.currentStep?'active':'pending';
+    return `${i>0?`<div class="step-line ${s<=state.currentStep?'done':''}"></div>`:''}
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div class="step-circle ${cls}">${s<state.currentStep?'✓':s}</div>
+      <div class="step-label" style="color:${cls==='active'?'var(--primary)':cls==='done'?'var(--success)':'var(--text-light)'}">${n}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('stepLabel').textContent=`Langkah ${state.currentStep}/${STEP_NAMES.length}`;
+}
+function showStep(n){
+  document.querySelectorAll('.step-content').forEach(s=>s.style.display='none');
+  document.getElementById('step'+n).style.display='block';
+  document.getElementById('prevBtn').style.display=n>1?'':'none';
+  document.getElementById('nextBtn').textContent=n===STEP_NAMES.length?'🚀 Buat Itinerary!':'Lanjut →';
+}
+function nextStep(){
+  if(!validateStep())return;
+  if(state.currentStep===STEP_NAMES.length){generateItinerary();return}
+  state.currentStep++; renderStepProgress(); showStep(state.currentStep);
+  if(state.currentStep===3) renderWishlistGrid();
+  if(state.currentStep===4) renderConfirm();
+  if(state.currentStep===5) renderAccommodations();
+}
+function prevStep(){
+  if(state.currentStep<=1)return;
+  state.currentStep--; renderStepProgress(); showStep(state.currentStep);
+}
+function validateStep(){
+  if(state.currentStep===1){if(state.selectedCats.length===0){showToast('Pilih minimal 1 kategori','error');return false}}
+  if(state.currentStep===2){
+    const b=parseInt(document.getElementById('budgetInput').value)||0;
+    if(b<50000){showToast('Budget minimal Rp 50.000','error');return false}
+    state.budget=b;
+    const d=parseInt(document.getElementById('durationInput').value)||1;
+    state.duration=Math.max(1,Math.min(30,d));
+    document.getElementById('durationInput').value=state.duration;
+  }
+  return true;
+}
+function renderCategoryGrid(){
+  document.getElementById('catGrid').innerHTML=CATEGORIES.map(c=>`
+    <div class="check-card ${state.selectedCats.includes(c.id)?'selected':''}" onclick="toggleCat('${c.id}',this)">
+      <div class="check-icon">${c.icon}</div>
+      <div class="check-label">${c.label}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${c.desc}</div>
+    </div>`).join('');
+}
+function toggleCat(id,el){
+  const idx=state.selectedCats.indexOf(id);
+  if(idx>=0) state.selectedCats.splice(idx,1); else state.selectedCats.push(id);
+  el.classList.toggle('selected');
+}
+function syncBudgetInput(){
+  const v=document.getElementById('budgetSlider').value;
+  document.getElementById('budgetInput').value=v;
+  document.getElementById('budgetDisplay').textContent='Rp '+parseInt(v).toLocaleString();
+  state.budget=parseInt(v);
+}
+function updateBudgetSlider(){
+  const v=parseInt(document.getElementById('budgetInput').value)||500000;
+  document.getElementById('budgetSlider').value=Math.min(v,5000000);
+  document.getElementById('budgetDisplay').textContent='Rp '+v.toLocaleString();
+  state.budget=v;
+}
+function changeDuration(d){
+  const cur=parseInt(document.getElementById('durationInput').value)||1;
+  const nv=Math.max(1,Math.min(30,cur+d));
+  document.getElementById('durationInput').value=nv;
+  state.duration=nv;
+}
+function syncDuration(){
+  const v=parseInt(document.getElementById('durationInput').value)||1;
+  state.duration=Math.max(1,Math.min(30,v));
+}
+function renderWishlistGrid(){
+  const all=DESTINATIONS.filter(d=>state.selectedCats.some(c=>d.cat===c||d.cat.includes(c.replace('Wisata ',''))));
+  const grid=document.getElementById('wishlistGrid');
+  if(grid) grid.innerHTML=all.map(d=>{
+    const sel=state.planWishlist.includes(d.id);
+    return `<div class="accom-card ${sel?'selected':''}" onclick="togglePlanWish(${d.id},this)">
+      <div style="font-size:14px;font-weight:600">${CAT_ICONS[d.cat]||'📍'} ${d.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${d.cat} • ⭐${d.rating} • ${d.price>0?'Rp '+d.price.toLocaleString():'Gratis'}</div>
+      ${sel?'<div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:4px">✅ Prioritas</div>':''}
+    </div>`;
+  }).join('');
+  updateWishCount();
+}
+function togglePlanWish(id,el){
+  const idx=state.planWishlist.indexOf(id);
+  if(idx>=0) state.planWishlist.splice(idx,1); else state.planWishlist.push(id);
+  el.classList.toggle('selected');
+  el.querySelector('div:last-child')&&(el.querySelector('div:last-child').style.display=state.planWishlist.includes(id)?'':'none');
+  updateWishCount(); renderWishlistGrid();
+}
+function filterWishlist(){
+  const q=(document.getElementById('wishSearch')?.value||'').toLowerCase();
+  const all=DESTINATIONS.filter(d=>state.selectedCats.some(c=>d.cat===c||d.cat.includes(c.replace('Wisata ','')))&&(!q||d.name.toLowerCase().includes(q)));
+  const grid=document.getElementById('wishlistGrid');
+  if(grid) grid.innerHTML=all.map(d=>{
+    const sel=state.planWishlist.includes(d.id);
+    return `<div class="accom-card ${sel?'selected':''}" onclick="togglePlanWish(${d.id},this)">
+      <div style="font-size:14px;font-weight:600">${CAT_ICONS[d.cat]||'📍'} ${d.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${d.cat} • ⭐${d.rating} • ${d.price>0?'Rp '+d.price.toLocaleString():'Gratis'}</div>
+      ${sel?'<div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:4px">✅ Prioritas</div>':''}
+    </div>`;
+  }).join('');
+}
+function updateWishCount(){
+  const el=document.getElementById('wishCount');
+  if(el) el.textContent=state.planWishlist.length;
+}
+function renderConfirm(){
+  document.getElementById('confirmBudget').textContent='Rp '+state.budget.toLocaleString();
+  document.getElementById('confirmDuration').textContent=state.duration+' Hari';
+  document.getElementById('confirmWish').textContent=state.planWishlist.length+' Dipilih';
+  const cc=document.getElementById('confirmCats');
+  if(cc) cc.innerHTML=state.selectedCats.map(c=>{const cat=CATEGORIES.find(x=>x.id===c)||{icon:'📍',label:c};return `<span class="badge badge-primary">${cat.icon} ${cat.label}</span>`}).join('');
+  const cw=document.getElementById('confirmWishList');
+  if(cw){
+    const dests=DESTINATIONS.filter(d=>state.planWishlist.includes(d.id));
+    cw.innerHTML=dests.length>0?dests.map(d=>`<div style="font-size:13px;padding:5px 0;border-bottom:1px solid var(--border-light)">${CAT_ICONS[d.cat]||'📍'} ${d.name} — <span style="color:var(--primary)">Rp ${d.price.toLocaleString()}</span></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted)">Tidak ada destinasi prioritas</p>';
+  }
+  // Weather alert
+  if(state.weather){
+    const info=getWeatherInfo(state.weather.weathercode||0,state.weather.precipitation||0);
+    if(!info.outdoor){
+      document.getElementById('confirmWeatherAlert').style.display='flex';
+      document.getElementById('confirmWeatherText').textContent=`Cuaca ${info.label} saat ini — Itinerary akan diprioritaskan ke destinasi indoor terlebih dahulu.`;
+    }
+  }
+}
+function renderAccommodations(){
+  document.getElementById('accommodationList').innerHTML=ACCOMMODATIONS.map(a=>`
+    <div class="accom-card ${state.selectedAccom?.id===a.id?'selected':''}" onclick="selectAccom('${a.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:15px;font-weight:700">${a.icon} ${a.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${a.desc}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;margin-left:12px">
+          <div style="font-size:14px;font-weight:700;color:var(--primary)">Rp ${a.price.toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--text-muted)">/malam</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function selectAccom(id){
+  state.selectedAccom=ACCOMMODATIONS.find(a=>a.id===id);
+  state.accomBudget=state.selectedAccom?.price||200000;
+  document.getElementById('accomBudget').value=state.selectedAccom?.price||200000;
+  renderAccommodations();
+  showToast(`${state.selectedAccom?.name} dipilih ✅`,'success');
+}
+
+// ==================== GENERATE ITINERARY ====================
+// SMART ROUTING: outdoor → outdoor → indoor (group by type for efficiency)
+function generateItinerary(){
+  showToast('Membuat itinerary cerdas... 🧠','info');
+  const weatherInfo=state.weather?getWeatherInfo(state.weather.weathercode||0,state.weather.precipitation||0):{outdoor:true};
+  const isRainy=!weatherInfo.outdoor;
+  // Filter destinations by selected categories
+  let pool=DESTINATIONS.filter(d=>state.selectedCats.some(c=>d.cat===c||d.cat.includes(c.replace('Wisata ',''))));
+  if(pool.length===0){showToast('Tidak ada destinasi untuk kategori ini','error');return}
+  // Priority destinations first
+  const priorityDests=pool.filter(d=>state.planWishlist.includes(d.id));
+  const otherDests=pool.filter(d=>!state.planWishlist.includes(d.id));
+  // Sort others by rating desc
+  otherDests.sort((a,b)=>b.rating-a.rating);
+  // If rainy: sort to put indoor first
+  const sortByWeather=(arr)=>{
+    if(!isRainy) return arr;
+    return [...arr.filter(d=>!d.outdoor),...arr.filter(d=>d.outdoor)];
+  };
+  // Combine: priority first, then others
+  let allDests=sortByWeather([...priorityDests,...otherDests.filter(d=>!priorityDests.find(p=>p.id===d.id))]);
+  // Budget calculation
+  const accomCostPerNight=state.selectedAccom?parseInt(document.getElementById('accomBudget').value||state.accomBudget):0;
+  const accomTotal=accomCostPerNight*Math.max(0,state.duration-1);
+  let remaining=state.budget-accomTotal;
+  if(remaining<0) remaining=state.budget; // ignore accom if budget too low
+  // SMART ROUTE OPTIMIZATION per day: group outdoor/outdoor then indoor
+  const destsPerDay=Math.max(2,Math.min(4,Math.floor(state.duration<=1?4:state.duration<=2?3:3)));
+  const days=[];
+  let usedBudget=0; let idx=0;
+  const startDate=document.getElementById('startDate')?.value;
+  for(let day=1;day<=state.duration;day++){
+    const dayDests=[];
+    let dayBudget=remaining/state.duration;
+    let spent=0;
+    // Pick destinations for this day
+    let picked=0;
+    while(picked<destsPerDay&&idx<allDests.length){
+      const d=allDests[idx];
+      if(spent+d.price<=dayBudget+50000){
+        dayDests.push(d); spent+=d.price; idx++; picked++;
+      } else if(d.price===0) {
+        dayDests.push(d); idx++; picked++;
+      } else { idx++; }
+      if(idx>=allDests.length) break;
+    }
+    if(dayDests.length===0&&idx<allDests.length){
+      // force add at least 1 free or cheapest
+      const cheap=[...allDests].filter(d=>!days.flat().find(x=>x&&x.id===d.id)).sort((a,b)=>a.price-b.price);
+      if(cheap.length>0) dayDests.push(cheap[0]);
+    }
+    // SMART ORDERING: outdoor first while weather is good, then indoor
+    const orderedDests=smartOrderDests(dayDests,isRainy,day);
+    // Add time slots
+    const withTimes=addTimeSlots(orderedDests,startDate,day);
+    days.push({day,dests:withTimes,date:getDateStr(startDate,day-1)});
+    usedBudget+=spent;
+  }
+  // Final budget
+  const ticketTotal=days.reduce((sum,d)=>sum+d.dests.reduce((s,x)=>s+(x.price||0),0),0);
+  state.generatedItinerary={days,budget:state.budget,ticketTotal,accomTotal,totalCost:ticketTotal+accomTotal,duration:state.duration,accom:state.selectedAccom,weatherInfo};
+  showPage('result');
+}
+
+function smartOrderDests(dests,isRainy,dayNum){
+  if(dests.length<=1) return dests;
+  // Group: outdoor / indoor
+  const outdoor=dests.filter(d=>d.outdoor);
+  const indoor=dests.filter(d=>!d.outdoor);
+  let ordered;
+  if(isRainy){
+    // Rainy: indoor first, then outdoor if must
+    ordered=[...indoor,...outdoor];
+  } else {
+    // Clear: outdoor then outdoor then indoor (avoid outdoor-indoor-outdoor)
+    // Start outdoor in morning (fresh), end indoor in afternoon
+    ordered=[...outdoor,...indoor];
+  }
+  // Check if night destinations exist (Batu Night Spectacular, Night Paradise)
+  const nightDests=ordered.filter(d=>d.open&&d.open>='15:00');
+  const dayDests=ordered.filter(d=>!nightDests.includes(d));
+  return [...dayDests,...nightDests];
+}
+
+function addTimeSlots(dests,startDate,dayNum){
+  let hour=8; // Start at 8 AM
+  return dests.map((d,i)=>{
+    // Night destinations
+    const isNight=d.open&&d.open>='15:00';
+    if(isNight) hour=Math.max(hour,16);
+    const timeStr=`${String(hour).padStart(2,'0')}:00`;
+    const visitDuration=d.cat.includes('Alam')||d.cat.includes('Pantai')?2:1.5;
+    hour=Math.ceil(hour+visitDuration+(i<dests.length-1?0.5:0));
+    return {...d,visitTime:timeStr};
+  });
+}
+
+function getDateStr(startDate,addDays){
+  if(!startDate) return null;
+  const d=new Date(startDate);
+  d.setDate(d.getDate()+addDays);
+  return d.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+// ==================== RENDER RESULT ====================
+function renderResult(){
+  const itin=state.generatedItinerary;
+  if(!itin||!itin.days){return}
+  // Stats
+  const totalDests=itin.days.reduce((s,d)=>s+d.dests.length,0);
+  document.getElementById('resultStats').innerHTML=`
+    <div class="stat-box"><div class="stat-num" style="color:var(--primary)">Rp ${itin.totalCost.toLocaleString()}</div><div class="stat-label">Total Estimasi</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--secondary)">${itin.duration}</div><div class="stat-label">Hari Perjalanan</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${totalDests}</div><div class="stat-label">Destinasi</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--success)">Rp ${(state.budget-itin.totalCost).toLocaleString()}</div><div class="stat-label">Sisa Budget</div></div>`;
+  // Weather adjustment notice
+  if(!itin.weatherInfo?.outdoor){
+    document.getElementById('weatherAdjustment').style.display='flex';
+    document.getElementById('weatherAdjustment').innerHTML=`<span style="font-size:18px">🌧️</span><div>Cuaca ${itin.weatherInfo.label} — Itinerary sudah dioptimasi: destinasi indoor diprioritaskan di awal hari, outdoor diakhir.</div>`;
+  }
+  // Result map
+  renderResultMap(itin);
+  // Itinerary tab
+  renderItineraryTab(itin);
+  // Cost tab
+  renderCostTab(itin);
+  // Hotel tab
+  renderHotelTab(itin);
+}
+
+function renderResultMap(itin){
+  if(state.resultMap){state.resultMap.remove();state.resultMap=null}
+  const allDests=itin.days.flatMap(d=>d.dests);
+  if(allDests.length===0) return;
+  const center=[allDests[0].lat,allDests[0].lng];
+  state.resultMap=L.map('result-map').setView(center,11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(state.resultMap);
+  // User location
+  if(state.userLocation){
+    const uIcon=L.divIcon({className:'',html:`<div class="custom-marker pulse-marker" style="background:#1B4FFF;font-size:14px">📍</div>`,iconSize:[32,32],iconAnchor:[16,16]});
+    L.marker([state.userLocation.lat,state.userLocation.lng],{icon:uIcon}).addTo(state.resultMap).bindPopup('<strong>📍 Lokasiku</strong>');
+  }
+  // Draw route per day with different colors
+  const dayColors=['#1B4FFF','#00C9A7','#FF6B35','#8B5CF6','#F5A623'];
+  itin.days.forEach((day,di)=>{
+    const col=dayColors[di%dayColors.length];
+    const coords=day.dests.map(d=>[d.lat,d.lng]);
+    if(coords.length>1){
+      L.polyline(coords,{color:col,weight:3,opacity:0.7,dashArray:'8,5'}).addTo(state.resultMap);
+    }
+    day.dests.forEach((d,i)=>{
+      const icon=L.divIcon({className:'',html:`<div class="custom-marker" style="background:${col};font-size:13px">${i+1}</div>`,iconSize:[32,32],iconAnchor:[16,16]});
+      L.marker([d.lat,d.lng],{icon}).addTo(state.resultMap)
+        .bindPopup(`<strong>Hari ${day.day} - Stop ${i+1}</strong><br><b>${d.name}</b><br>${d.cat} • ⭐${d.rating}<br>🕐 ${d.visitTime||''}<br>${d.price>0?'Rp '+d.price.toLocaleString():'Gratis'}`);
+    });
+  });
+  // Fit map to all markers
+  const bounds=L.latLngBounds(allDests.map(d=>[d.lat,d.lng]));
+  state.resultMap.fitBounds(bounds,{padding:[30,30]});
+}
+
+function renderItineraryTab(itin){
+  const el=document.getElementById('resultTabItinerary');
+  el.innerHTML=itin.days.map((day,di)=>{
+    const dateStr=day.date?`<span style="font-size:12px;color:var(--text-muted);font-weight:400">${day.date}</span>`:'';
+    const outdoor=day.dests.filter(d=>d.outdoor).length;
+    const indoor=day.dests.filter(d=>!d.outdoor).length;
+    return `<div class="itinerary-day">
+      <div class="day-header">
+        <div class="day-number">Hari ${day.day}</div>
+        ${dateStr}
+        <div style="margin-left:auto;display:flex;gap:6px">
+          ${outdoor>0?`<span class="outdoor-badge dest-type-badge">🌿 ${outdoor} outdoor</span>`:''}
+          ${indoor>0?`<span class="indoor-badge dest-type-badge">🏛️ ${indoor} indoor</span>`:''}
+        </div>
+      </div>
+      ${day.dests.map((d,i)=>`
+        <div class="dest-item" onclick="showDetail(${d.id},'result')">
+          <div class="dest-num">${i+1}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600">${d.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${d.cat} • ${d.outdoor?'🌿 Outdoor':'🏛️ Indoor'}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:11px;color:var(--text-muted);font-weight:500">🕐 ${d.visitTime||''}</div>
+            <div style="font-size:13px;font-weight:700;color:${d.price===0?'var(--success)':'var(--primary)'};margin-top:2px">${d.price===0?'Gratis':'Rp '+d.price.toLocaleString()}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function renderCostTab(itin){
+  const el=document.getElementById('resultTabCost');
+  const ticketRows=itin.days.flatMap(d=>d.dests.filter(x=>x.price>0).map(x=>`<tr><td>${x.name}</td><td>${d.day}</td><td>Rp ${x.price.toLocaleString()}</td></tr>`)).join('');
+  const freeRows=itin.days.flatMap(d=>d.dests.filter(x=>x.price===0).map(x=>`<tr><td>${x.name}</td><td>${d.day}</td><td style="color:var(--success);font-weight:600">Gratis</td></tr>`)).join('');
+  el.innerHTML=`
+    <div class="card card-shadow" style="margin-bottom:16px">
+      <div class="result-summary">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-size:14px;font-weight:600;opacity:.85">Ringkasan Biaya</span>
+          <span style="font-size:22px;font-weight:700">Rp ${itin.totalCost.toLocaleString()}</span>
+        </div>
+        <div style="display:flex;gap:24px;font-size:13px;opacity:.85">
+          <span>🎫 Tiket: Rp ${itin.ticketTotal.toLocaleString()}</span>
+          <span>🏨 Akomodasi: Rp ${itin.accomTotal.toLocaleString()}</span>
+          <span>💰 Sisa: Rp ${(itin.budget-itin.totalCost).toLocaleString()}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="overflow:hidden">
+      <table class="cost-table">
+        <thead><tr><th>Destinasi</th><th>Hari</th><th>Tiket</th></tr></thead>
+        <tbody>${ticketRows}${freeRows}<tr><td colspan="2"><strong>Total Tiket Masuk</strong></td><td><strong>Rp ${itin.ticketTotal.toLocaleString()}</strong></td></tr></tbody>
+      </table>
+    </div>
+    ${itin.accom?`<div class="card" style="padding:18px;margin-top:14px">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:10px">🏨 Biaya Akomodasi</h4>
+      <div style="font-size:14px">${itin.accom.icon} ${itin.accom.name}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Rp ${itin.accomTotal.toLocaleString()} (${Math.max(0,itin.duration-1)} malam × Rp ${state.accomBudget.toLocaleString()})</div>
+    </div>`:'<div class="card" style="padding:18px;margin-top:14px;text-align:center;color:var(--text-muted)">Tidak ada akomodasi dipilih (day trip)</div>'}`;
+}
+
+function renderHotelTab(itin){
+  const el=document.getElementById('resultTabHotel');
+  const nights=Math.max(0,itin.duration-1);
+  el.innerHTML=`
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px">Rekomendasi akomodasi berdasarkan budget Rp ${state.budget.toLocaleString()}</p>
+    ${ACCOMMODATIONS.map(a=>`
+    <div class="accom-card ${itin.accom?.id===a.id?'selected':''}" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:15px;font-weight:700">${a.icon} ${a.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${a.desc}</div>
+          ${nights>0?`<div style="font-size:12px;color:var(--primary);margin-top:4px;font-weight:600">Total: Rp ${(a.price*nights).toLocaleString()} (${nights} malam)</div>`:''}
+        </div>
+        <div style="text-align:right;flex-shrink:0;margin-left:12px">
+          <div style="font-size:15px;font-weight:700;color:var(--primary)">Rp ${a.price.toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--text-muted)">/malam</div>
+          ${itin.accom?.id===a.id?'<div class="badge badge-success" style="margin-top:4px">✅ Dipilih</div>':''}
+        </div>
+      </div>
+    </div>`).join('')}`;
+}
+
+function switchResultTab(tab,el){
+  document.querySelectorAll('#page-result .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('resultTabItinerary').style.display=tab==='itinerary'?'':'none';
+  document.getElementById('resultTabCost').style.display=tab==='cost'?'':'none';
+  document.getElementById('resultTabHotel').style.display=tab==='hotel'?'':'none';
+}
+
+// ==================== SAVE ITINERARY ====================
+function saveItinerary(){
+  if(!state.user){openModal('authModal');showToast('Login dulu untuk menyimpan itinerary','warning');return}
+  const itin=state.generatedItinerary;
+  if(!itin||!itin.days){showToast('Tidak ada itinerary untuk disimpan','error');return}
+  const totalDests=itin.days.reduce((s,d)=>s+d.dests.length,0);
+  const saved={id:Date.now(),name:`Trip ${new Date().toLocaleDateString('id-ID')}`,days:itin.days.map(d=>({day:d.day,date:d.date,dests:d.dests})),totalDests,duration:itin.duration,budget:itin.budget,totalCost:itin.totalCost,savedAt:new Date().toISOString()};
+  state.savedItineraries.push(saved); saveSaved();
+  showToast('Itinerary berhasil disimpan! 💾','success');
+  updateProfileStats();
+}
+
+// ==================== EXPORT PDF ====================
+function exportPDF(){
+  const itin=state.generatedItinerary;
+  if(!itin||!itin.days){showToast('Tidak ada itinerary','error');return}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.setFont('helvetica','bold'); doc.setFontSize(18);
+  doc.text('ITINIX — Itinerary Wisata Malang Raya',14,20);
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  doc.text(`Budget: Rp ${itin.budget.toLocaleString()} | Durasi: ${itin.duration} hari | Total: Rp ${itin.totalCost.toLocaleString()}`,14,30);
+  doc.text(`Dibuat: ${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}`,14,38);
+  let y=48;
+  itin.days.forEach(day=>{
+    if(y>260){doc.addPage();y=20}
+    doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text(`Hari ${day.day}${day.date?' - '+day.date:''}`,14,y); y+=8;
+    day.dests.forEach((d,i)=>{
+      if(y>270){doc.addPage();y=20}
+      doc.setFont('helvetica','normal'); doc.setFontSize(10);
+      doc.text(`  ${i+1}. [${d.visitTime||''}] ${d.name} (${d.cat}) — ${d.price>0?'Rp '+d.price.toLocaleString():'Gratis'}`,14,y); y+=7;
+    });
+    y+=5;
+  });
+  if(y>240){doc.addPage();y=20}
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text(`ESTIMASI TOTAL BIAYA:`,14,y); y+=8;
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  doc.text(`Tiket Masuk: Rp ${itin.ticketTotal.toLocaleString()}`,14,y); y+=7;
+  if(itin.accomTotal>0){doc.text(`Akomodasi: Rp ${itin.accomTotal.toLocaleString()}`,14,y); y+=7;}
+  doc.setFont('helvetica','bold');
+  doc.text(`Total: Rp ${itin.totalCost.toLocaleString()}`,14,y);
+  doc.save('itinix-itinerary.pdf');
+  showToast('PDF berhasil diunduh! 📄','success');
+}
+
+// ==================== PROFILE ====================
+function renderProfile(){
+  updateProfilePage();
+}
+function updateProfilePage(){
+  if(!state.user){
+    document.getElementById('profileName').textContent='Pengguna';
+    document.getElementById('profileEmail').textContent='Login untuk melihat profil';
+    const av=document.getElementById('profileAvatarLg');
+    av.style.backgroundImage=''; av.textContent='?';
+    return;
+  }
+  document.getElementById('profileName').textContent=state.user.name||'Pengguna';
+  document.getElementById('profileEmail').textContent=state.user.email||'';
+  if(document.getElementById('settingsName')) document.getElementById('settingsName').value=state.user.name||'';
+  if(document.getElementById('settingsEmail')) document.getElementById('settingsEmail').value=state.user.email||'';
+  if(document.getElementById('settingsCity')) document.getElementById('settingsCity').value=state.user.city||'';
+  const av=document.getElementById('profileAvatarLg');
+  if(state.user.avatar){av.style.backgroundImage=`url(${state.user.avatar})`;av.style.backgroundSize='cover';av.textContent='';}
+  else{av.style.backgroundImage='';av.textContent=(state.user.name||'?')[0].toUpperCase();}
+  updateProfileStats(); renderSavedTrips(); renderProfileWishlist();
+}
+function updateProfileStats(){
+  document.getElementById('profileTripCount').textContent=state.savedItineraries.length;
+  document.getElementById('profileWishCount').textContent=state.wishlist.length;
+  document.getElementById('profileDestCount').textContent=state.savedItineraries.reduce((a,t)=>a+(t.totalDests||0),0);
+}
+function renderSavedTrips(){
+  const cont=document.getElementById('savedTrips');
+  if(state.savedItineraries.length===0){
+    cont.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><p>Belum ada itinerary tersimpan</p><button class="btn btn-primary" onclick="showPage('plan')" style="margin-top:14px">✨ Buat Itinerary</button></div>`;
+    return;
+  }
+  cont.innerHTML=state.savedItineraries.slice().reverse().map((t,i)=>`
+    <div class="accordion-item" id="trip${i}">
+      <div class="accordion-header" onclick="toggleAccordion('trip${i}')">
+        <div>
+          <div style="font-weight:700">${t.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${t.totalDests} destinasi • ${t.duration} hari • Rp ${t.budget.toLocaleString()}</div>
+        </div>
+        <span class="accordion-arrow">▾</span>
+      </div>
+      <div class="accordion-body">
+        ${t.days.map(d=>`<div style="margin-bottom:8px;font-size:13px"><strong>Hari ${d.day}${d.date?' ('+d.date+')':''}:</strong> ${d.dests.map(x=>x.name).join(' → ')}</div>`).join('')}
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn btn-danger btn-sm" onclick="deleteTrip(${t.id})">🗑️ Hapus</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function deleteTrip(id){
+  state.savedItineraries=state.savedItineraries.filter(t=>t.id!==id);
+  saveSaved(); renderSavedTrips(); updateProfileStats();
+  showToast('Trip dihapus','info');
+}
+function toggleAccordion(id){document.getElementById(id).classList.toggle('open')}
+function renderProfileWishlist(){
+  const dests=DESTINATIONS.filter(d=>state.wishlist.includes(d.id));
+  const g=document.getElementById('profileWishGrid');
+  if(g) g.innerHTML=dests.length===0?`<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">❤️</div><p>Wishlist kosong. Jelajahi destinasi!</p></div>`:dests.map(d=>destCardHTML(d,'profile')).join('');
+}
+function switchProfileTab(tab,el){
+  document.querySelectorAll('#page-profile .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('profileTabTrips').style.display=tab==='trips'?'':'none';
+  document.getElementById('profileTabWishlist').style.display=tab==='wishlist'?'':'none';
+  document.getElementById('profileTabSettings').style.display=tab==='settings'?'':'none';
+  if(tab==='wishlist') renderProfileWishlist();
+}
+function saveSettings(){
+  if(!state.user)return;
+  state.user.name=document.getElementById('settingsName').value;
+  state.user.email=document.getElementById('settingsEmail').value;
+  state.user.city=document.getElementById('settingsCity').value;
+  const users=JSON.parse(localStorage.getItem('itinix_users')||'[]');
+  const idx=users.findIndex(u=>u.id===state.user.id);
+  if(idx>=0){users[idx]=state.user;localStorage.setItem('itinix_users',JSON.stringify(users));}
+  saveUser(); updateUIForUser(); showToast('Pengaturan disimpan ✅','success');
+}
+function changeProfilePic(){
+  if(!state.user){openModal('authModal');return}
+  document.getElementById('avatarInput').click();
+}
+function handleAvatarChange(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{state.user.avatar=ev.target.result;saveUser();updateUIForUser();updateProfilePage();showToast('Foto profil diperbarui ✅','success');};
+  reader.readAsDataURL(file);
+}
+
+// ==================== LANDING AUTH ====================
+function switchLandingAuth(tab){
+  document.getElementById('landingTabLogin').classList.toggle('active',tab==='login');
+  document.getElementById('landingTabRegister').classList.toggle('active',tab==='register');
+  document.getElementById('landingLoginForm').style.display=tab==='login'?'':'none';
+  document.getElementById('landingRegisterForm').style.display=tab==='register'?'':'none';
+}
+function doLandingLogin(){
+  const email=document.getElementById('landLoginEmail').value.trim();
+  const pwd=document.getElementById('landLoginPwd').value;
+  if(!email||!pwd){showToast('Isi email dan password','error');return}
+  const users=JSON.parse(localStorage.getItem('itinix_users')||'[]');
+  const found=users.find(u=>u.email===email&&u.password===pwd);
+  if(!found){showToast('Email atau password salah ❌','error');return}
+  state.user=found; saveUser();
+  updateUIForUser(); showToast(`Selamat datang, ${found.name}! 🎉`,'success');
+  renderHome(); showPage('home');
+  if(!localStorage.getItem('itinix_loc_asked')){
+    setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},800);
+  } else { fetchWeather(-7.9666,112.6326); }
+}
+function doLandingRegister(){
+  const first=document.getElementById('landRegFirst').value.trim();
+  const last=document.getElementById('landRegLast').value.trim();
+  const email=document.getElementById('landRegEmail').value.trim();
+  const pwd=document.getElementById('landRegPwd').value;
+  const city=document.getElementById('landRegCity').value.trim();
+  if(!first||!email||!pwd){showToast('Lengkapi semua field yang wajib','error');return}
+  if(pwd.length<6){showToast('Password minimal 6 karakter','error');return}
+  const users=JSON.parse(localStorage.getItem('itinix_users')||'[]');
+  if(users.find(u=>u.email===email)){showToast('Email sudah terdaftar','error');return}
+  const newUser={id:Date.now(),name:`${first} ${last}`.trim(),email,password:pwd,avatar:null,city,joined:new Date().toISOString()};
+  users.push(newUser);
+  localStorage.setItem('itinix_users',JSON.stringify(users));
+  state.user=newUser; saveUser();
+  updateUIForUser(); showToast(`Akun berhasil dibuat, ${first}! 🎉`,'success');
+  renderHome(); showPage('home');
+  if(!localStorage.getItem('itinix_loc_asked')){
+    setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},800);
+  } else { fetchWeather(-7.9666,112.6326); }
+}
+function enterAsGuest(){
+  renderHome(); showPage('home');
+  if(!localStorage.getItem('itinix_loc_asked')){
+    setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},800);
+  } else { fetchWeather(-7.9666,112.6326); }
+}
+
+// ==================== INIT ====================
+loadState();
+updateUIForUser();
+
+// Show landing page first if not logged in, otherwise go to home
+if(!state.user){
+  showLanding();
+} else {
+  renderHome();
+  showPage('home');
+  if(!localStorage.getItem('itinix_loc_asked')){
+    setTimeout(()=>{openModal('locationModal');localStorage.setItem('itinix_loc_asked','1');},1800);
+  } else {
+    fetchWeather(-7.9666,112.6326);
+  }
+}
+</script>
+</body>
+</html>
